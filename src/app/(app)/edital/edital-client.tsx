@@ -1,0 +1,693 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  ExternalLink,
+  Filter,
+  GitBranch,
+  GraduationCap,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import type {
+  CourseMapping,
+  MaterialType,
+  PriorityLevel,
+  StudyPlan,
+  SyllabusArea,
+  SyllabusTopic,
+  ThermometerStatus,
+  TopicStatus,
+} from "@/types/database";
+import {
+  addCourseMappingAction,
+  createManualTopicAction,
+  deleteTopicAction,
+  toggleCourseMappingAction,
+  updateTopicAction,
+} from "./actions";
+
+const THERMO_STYLES: Record<
+  ThermometerStatus,
+  { label: string; badge: string }
+> = {
+  VERDE: {
+    label: "Verde (≥80%)",
+    badge: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30",
+  },
+  AMARELO: {
+    label: "Amarelo (60–79%)",
+    badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30",
+  },
+  VERMELHO: {
+    label: "Vermelho (<60%)",
+    badge: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
+  },
+  NEUTRO: {
+    label: "Sem Bateria",
+    badge: "bg-zinc-800/80 text-zinc-400 ring-zinc-700",
+  },
+};
+
+const PRIORITY_STYLES: Record<PriorityLevel, string> = {
+  ALTA: "bg-rose-500/10 text-rose-300 ring-rose-500/25",
+  MEDIA: "bg-sky-500/10 text-sky-300 ring-sky-500/25",
+  BAIXA: "bg-zinc-800 text-zinc-400 ring-zinc-700",
+};
+
+function getReverseStudyHint(topic: SyllabusTopic): string {
+  if (topic.thermometer === "NEUTRO") {
+    return "Faça micro-bateria inicial para calibrar (80%/65%)";
+  }
+  if (topic.net_accuracy_pct >= 80) {
+    return "Estudo Reverso: pular teoria longa, manter revisão 7d/30d";
+  }
+  if (topic.net_accuracy_pct >= 65) {
+    return "Estudo Cirúrgico: revisar só subtópicos errados + lei seca";
+  }
+  return "Base Crítica: estudar PDF/aula completa vinculada";
+}
+
+export function EditalClient({
+  activePlan,
+  topics,
+  mappings,
+}: {
+  activePlan: StudyPlan | null;
+  topics: SyllabusTopic[];
+  mappings: CourseMapping[];
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  // Filtros
+  const [query, setQuery] = useState("");
+  const [areaFilter, setAreaFilter] = useState<"ALL" | SyllabusArea>("ALL");
+  const [thermoFilter, setThermoFilter] = useState<"ALL" | ThermometerStatus>(
+    "ALL"
+  );
+  const [bridgeOnly, setBridgeOnly] = useState(false);
+
+  // Form Novo Tópico
+  const [showAddTopic, setShowAddTopic] = useState(false);
+  const [newArea, setNewArea] = useState<SyllabusArea>("ESPECIFICO");
+  const [newDiscipline, setNewDiscipline] = useState("");
+  const [newTopic, setNewTopic] = useState("");
+  const [newSubtopic, setNewSubtopic] = useState("");
+  const [newPriority, setNewPriority] = useState<PriorityLevel>("ALTA");
+  const [newBridge, setNewBridge] = useState(false);
+
+  // Form Novo Vínculo de Aula em um tópico específico
+  const [linkingTopicId, setLinkingTopicId] = useState<string | null>(null);
+  const [lessonTitle, setLessonTitle] = useState("");
+  const [lessonProvider, setLessonProvider] = useState("Gran Cursos");
+  const [lessonType, setLessonType] = useState<MaterialType>("PDF_E_VIDEO");
+  const [lessonUrl, setLessonUrl] = useState("");
+
+  const [feedback, setFeedback] = useState<string | null>(null);
+
+  const mappingsByTopic = useMemo(() => {
+    const map = new Map<string, CourseMapping[]>();
+    for (const m of mappings) {
+      if (!m.topic_id) continue;
+      const arr = map.get(m.topic_id) ?? [];
+      arr.push(m);
+      map.set(m.topic_id, arr);
+    }
+    return map;
+  }, [mappings]);
+
+  const filteredTopics = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return topics.filter((t) => {
+      if (areaFilter !== "ALL" && t.area !== areaFilter) return false;
+      if (thermoFilter !== "ALL" && t.thermometer !== thermoFilter)
+        return false;
+      if (bridgeOnly && !t.is_cross_domain_bridge) return false;
+      if (q) {
+        const hay =
+          `${t.discipline} ${t.topic} ${t.subtopic ?? ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [topics, query, areaFilter, thermoFilter, bridgeOnly]);
+
+  const groupedByDiscipline = useMemo(() => {
+    const groups = new Map<string, SyllabusTopic[]>();
+    for (const t of filteredTopics) {
+      const list = groups.get(t.discipline) ?? [];
+      list.push(t);
+      groups.set(t.discipline, list);
+    }
+    return Array.from(groups.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0])
+    );
+  }, [filteredTopics]);
+
+  const stats = useMemo(() => {
+    const total = topics.length;
+    const validated = topics.filter(
+      (t) => t.status === "VALIDADO" || t.thermometer === "VERDE"
+    ).length;
+    const bridges = topics.filter((t) => t.is_cross_domain_bridge).length;
+    const linked = mappings.length;
+    return { total, validated, bridges, linked };
+  }, [topics, mappings]);
+
+  if (!activePlan) {
+    return (
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
+        <BookOpen className="mx-auto h-8 w-8 text-emerald-400" />
+        <h1 className="mt-3 text-lg font-bold text-zinc-100">
+          Nenhum plano de concurso ativo
+        </h1>
+        <p className="mt-1 text-sm text-zinc-400">
+          Configure seu concurso, banca e importe seu edital no Onboarding para
+          começar.
+        </p>
+        <Link
+          href="/onboarding"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>Ir para o Onboarding</span>
+        </Link>
+      </div>
+    );
+  }
+
+  function handleAddTopic(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activePlan) return;
+    setFeedback(null);
+
+    startTransition(async () => {
+      const res = await createManualTopicAction({
+        planId: activePlan.id,
+        area: newArea,
+        discipline: newDiscipline,
+        topic: newTopic,
+        subtopic: newSubtopic,
+        priority: newPriority,
+        is_cross_domain_bridge: newBridge,
+      });
+
+      if (res.error) {
+        setFeedback(res.error);
+        return;
+      }
+
+      setNewTopic("");
+      setNewSubtopic("");
+      setNewBridge(false);
+      setShowAddTopic(false);
+      router.refresh();
+    });
+  }
+
+  function handleAddMapping(e: React.FormEvent, topicId: string) {
+    e.preventDefault();
+    if (!activePlan || !lessonTitle.trim()) return;
+
+    startTransition(async () => {
+      const res = await addCourseMappingAction({
+        planId: activePlan.id,
+        topicId,
+        providerName: lessonProvider,
+        courseTitle: activePlan.title,
+        lessonTitle,
+        materialType: lessonType,
+        courseUrl: lessonUrl,
+      });
+
+      if (res.error) {
+        setFeedback(res.error);
+        return;
+      }
+
+      setLessonTitle("");
+      setLessonUrl("");
+      setLinkingTopicId(null);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
+            <BookOpen className="h-3.5 w-3.5" />
+            {activePlan.title} · {activePlan.banca_name}
+          </span>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100">
+            Edital Verticalizado & Aulas Vinculadas
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            Controle de cobertura, termômetro semafórico, estudo reverso
+            (80%/65%) e atalho direto para suas aulas do cursinho.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/onboarding"
+            className="rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+          >
+            Importar via IA / JSON
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowAddTopic((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Novo Tópico</span>
+          </button>
+        </div>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+            Total de Tópicos
+          </p>
+          <p className="mt-1 text-2xl font-bold text-zinc-100">{stats.total}</p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-emerald-400">
+            Validados / Verde
+          </p>
+          <p className="mt-1 text-2xl font-bold text-emerald-300">
+            {stats.validated}
+          </p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-amber-400">
+            Ponte Interdisciplinar
+          </p>
+          <p className="mt-1 text-2xl font-bold text-amber-300">
+            {stats.bridges}
+          </p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-sky-400">
+            Aulas Vinculadas
+          </p>
+          <p className="mt-1 text-2xl font-bold text-sky-300">{stats.linked}</p>
+        </div>
+      </div>
+
+      {feedback && (
+        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+          {feedback}
+        </div>
+      )}
+
+      {/* Formulário de Novo Tópico */}
+      {showAddTopic && (
+        <form
+          onSubmit={handleAddTopic}
+          className="space-y-4 rounded-xl border border-emerald-500/30 bg-zinc-900/60 p-5"
+        >
+          <h2 className="text-sm font-semibold text-zinc-100">
+            Adicionar Tópico Manualmente
+          </h2>
+          <div className="grid gap-3 md:grid-cols-3">
+            <select
+              value={newArea}
+              onChange={(e) => setNewArea(e.target.value as SyllabusArea)}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            >
+              <option value="ESPECIFICO">Bloco A · Específico</option>
+              <option value="BASICO_JURIDICO">Bloco B · Básico/Jurídico</option>
+            </select>
+            <input
+              type="text"
+              required
+              value={newDiscipline}
+              onChange={(e) => setNewDiscipline(e.target.value)}
+              placeholder="Disciplina (ex.: Computação Forense)"
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <select
+              value={newPriority}
+              onChange={(e) => setNewPriority(e.target.value as PriorityLevel)}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            >
+              <option value="ALTA">Prioridade Alta (80/20)</option>
+              <option value="MEDIA">Prioridade Média</option>
+              <option value="BAIXA">Prioridade Baixa</option>
+            </select>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <input
+              type="text"
+              required
+              value={newTopic}
+              onChange={(e) => setNewTopic(e.target.value)}
+              placeholder="Tópico principal do edital"
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              type="text"
+              value={newSubtopic}
+              onChange={(e) => setNewSubtopic(e.target.value)}
+              placeholder="Subtópicos / Normas / Artigos (opcional)"
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs text-amber-200">
+              <input
+                type="checkbox"
+                checked={newBridge}
+                onChange={(e) => setNewBridge(e.target.checked)}
+                className="h-4 w-4 accent-amber-500"
+              />
+              <span>Marcar como [PONTE INTERDISCIPLINAR]</span>
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddTopic(false)}
+                className="rounded-lg px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+              >
+                Salvar Tópico
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Barra de Filtros */}
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar disciplina, tópico ou norma..."
+            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Filter className="h-3.5 w-3.5 text-zinc-500" />
+          <select
+            value={areaFilter}
+            onChange={(e) =>
+              setAreaFilter(e.target.value as "ALL" | SyllabusArea)
+            }
+            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-200"
+          >
+            <option value="ALL">Todas as Áreas</option>
+            <option value="ESPECIFICO">Bloco A · Específico</option>
+            <option value="BASICO_JURIDICO">Bloco B · Básico/Jurídico</option>
+          </select>
+
+          <select
+            value={thermoFilter}
+            onChange={(e) =>
+              setThermoFilter(e.target.value as "ALL" | ThermometerStatus)
+            }
+            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-200"
+          >
+            <option value="ALL">Todos os Termômetros</option>
+            <option value="VERMELHO">Vermelho (&lt;60%)</option>
+            <option value="AMARELO">Amarelo (60–79%)</option>
+            <option value="VERDE">Verde (≥80%)</option>
+            <option value="NEUTRO">Sem Bateria</option>
+          </select>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setBridgeOnly((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ring-1 transition-colors ${
+            bridgeOnly
+              ? "bg-amber-500/20 text-amber-200 ring-amber-500/40"
+              : "bg-zinc-950 text-zinc-400 ring-zinc-800 hover:text-zinc-200"
+          }`}
+        >
+          <GitBranch className="h-3.5 w-3.5" />
+          <span>Só Ponte Interdisciplinar</span>
+        </button>
+      </div>
+
+      {/* Lista Verticalizada por Disciplina */}
+      {groupedByDiscipline.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
+          Nenhum tópico encontrado. Importe seu edital no{" "}
+          <Link href="/onboarding" className="text-emerald-400 hover:underline">
+            Onboarding
+          </Link>{" "}
+          ou clique em <strong>+ Novo Tópico</strong>.
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {groupedByDiscipline.map(([discipline, discTopics]) => (
+            <section
+              key={discipline}
+              className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30"
+            >
+              <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/70 px-4 py-3">
+                <h2 className="text-sm font-semibold text-zinc-100">
+                  {discipline}
+                </h2>
+                <span className="text-xs text-zinc-400">
+                  {discTopics.length}{" "}
+                  {discTopics.length === 1 ? "tópico" : "tópicos"}
+                </span>
+              </div>
+
+              <div className="divide-y divide-zinc-800/70">
+                {discTopics.map((item) => {
+                  const topicLessons = mappingsByTopic.get(item.id) ?? [];
+                  const thermo = THERMO_STYLES[item.thermometer];
+
+                  return (
+                    <div key={item.id} className="space-y-3 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${PRIORITY_STYLES[item.priority]}`}
+                            >
+                              {item.priority}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${thermo.badge}`}
+                            >
+                              {thermo.label}
+                            </span>
+                            {item.incidence_score > 0 && (
+                              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+                                Incidência: {item.incidence_score}
+                              </span>
+                            )}
+                            {item.is_cross_domain_bridge && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/30">
+                                <GitBranch className="h-2.5 w-2.5" />
+                                PONTE INTERDISCIPLINAR
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-sm font-medium text-zinc-100">
+                            {item.topic}
+                          </p>
+                          {item.subtopic && (
+                            <p className="text-xs text-zinc-400">
+                              {item.subtopic}
+                            </p>
+                          )}
+                          <p className="text-[11px] text-zinc-500">
+                            {getReverseStudyHint(item)}
+                          </p>
+                        </div>
+
+                        {/* Controles rápidos */}
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={item.status}
+                            disabled={isPending}
+                            onChange={(e) => {
+                              const status = e.target.value as TopicStatus;
+                              startTransition(async () => {
+                                await updateTopicAction(item.id, { status });
+                                router.refresh();
+                              });
+                            }}
+                            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
+                          >
+                            <option value="NAO_INICIADO">Não iniciado</option>
+                            <option value="EM_ANDAMENTO">Em andamento</option>
+                            <option value="REVISANDO">Revisando</option>
+                            <option value="VALIDADO">Validado</option>
+                          </select>
+
+                          <button
+                            type="button"
+                            title="Vincular aula do cursinho"
+                            onClick={() =>
+                              setLinkingTopicId(
+                                linkingTopicId === item.id ? null : item.id
+                              )
+                            }
+                            className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-sky-300"
+                          >
+                            <GraduationCap className="h-4 w-4" />
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Excluir tópico"
+                            disabled={isPending}
+                            onClick={() => {
+                              startTransition(async () => {
+                                await deleteTopicAction(item.id);
+                                router.refresh();
+                              });
+                            }}
+                            className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-500 hover:text-rose-400"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Aulas vinculadas do Cursinho */}
+                      {topicLessons.length > 0 && (
+                        <div className="space-y-1.5 rounded-lg bg-zinc-950/70 p-2.5 ring-1 ring-zinc-800/80">
+                          {topicLessons.map((lesson) => (
+                            <div
+                              key={lesson.id}
+                              className="flex items-center justify-between gap-2 text-xs"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  startTransition(async () => {
+                                    await toggleCourseMappingAction(
+                                      lesson.id,
+                                      !lesson.completed
+                                    );
+                                    router.refresh();
+                                  });
+                                }}
+                                className="flex items-center gap-2 text-left"
+                              >
+                                {lesson.completed ? (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                                ) : (
+                                  <Circle className="h-4 w-4 shrink-0 text-zinc-600" />
+                                )}
+                                <span
+                                  className={
+                                    lesson.completed
+                                      ? "text-zinc-500 line-through"
+                                      : "text-zinc-300"
+                                  }
+                                >
+                                  <strong className="text-sky-300">
+                                    [{lesson.provider_name}]
+                                  </strong>{" "}
+                                  {lesson.lesson_title}
+                                </span>
+                              </button>
+
+                              {lesson.course_url && (
+                                <a
+                                  href={lesson.course_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20"
+                                >
+                                  <span>Abrir</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Mini form para vincular aula */}
+                      {linkingTopicId === item.id && (
+                        <form
+                          onSubmit={(e) => handleAddMapping(e, item.id)}
+                          className="grid gap-2 rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 md:grid-cols-4"
+                        >
+                          <input
+                            type="text"
+                            value={lessonProvider}
+                            onChange={(e) => setLessonProvider(e.target.value)}
+                            placeholder="Cursinho"
+                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100"
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={lessonTitle}
+                            onChange={(e) => setLessonTitle(e.target.value)}
+                            placeholder="Ex.: Aula 04 - Cadeia de Custódia (PDF)"
+                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 md:col-span-2"
+                          />
+                          <select
+                            value={lessonType}
+                            onChange={(e) =>
+                              setLessonType(e.target.value as MaterialType)
+                            }
+                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100"
+                          >
+                            <option value="PDF_E_VIDEO">PDF + Vídeo</option>
+                            <option value="PDF">PDF</option>
+                            <option value="VIDEO">Vídeo</option>
+                            <option value="QUESTOES">Questões</option>
+                          </select>
+                          <input
+                            type="url"
+                            value={lessonUrl}
+                            onChange={(e) => setLessonUrl(e.target.value)}
+                            placeholder="URL direta da aula (opcional)"
+                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 md:col-span-3"
+                          />
+                          <button
+                            type="submit"
+                            disabled={isPending}
+                            className="rounded bg-sky-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                          >
+                            Vincular Aula
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

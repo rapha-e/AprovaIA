@@ -1,0 +1,113 @@
+import type { ThermometerStatus, TopicStatus } from "@/types/database";
+
+export interface DrillMetrics {
+  totalItems: number;
+  answeredItems: number;
+  netScore: number;
+  netAccuracyPct: number;
+  errorContaminationPct: number;
+  blankRatePct: number;
+  thermometer: ThermometerStatus;
+  recommendedStatus: TopicStatus;
+  studyProtocol: "PULAR_TEORIA_SO_REVISAO" | "ESTUDO_CIRURGICO" | "AULA_PDF_COMPLETO";
+  calibrationAlert: string | null;
+}
+
+export function calculateBlockMinutes(
+  dailyTargetMinutes: number,
+  ratioSpecific = 50,
+  ratioBasic = 30,
+  ratioReview = 20
+) {
+  const blockA = Math.round((dailyTargetMinutes * ratioSpecific) / 100);
+  const blockB = Math.round((dailyTargetMinutes * ratioBasic) / 100);
+  const blockC = Math.max(0, dailyTargetMinutes - blockA - blockB);
+
+  return {
+    blockA,
+    blockB,
+    blockC,
+    total: blockA + blockB + blockC,
+  };
+}
+
+export function evaluateDrillMetrics(params: {
+  correct: number;
+  wrong: number;
+  blank: number;
+  penaltyFactor: number;
+}): DrillMetrics {
+  const { correct, wrong, blank, penaltyFactor } = params;
+  const totalItems = correct + wrong + blank;
+  const answeredItems = correct + wrong;
+
+  if (totalItems === 0) {
+    return {
+      totalItems: 0,
+      answeredItems: 0,
+      netScore: 0,
+      netAccuracyPct: 0,
+      errorContaminationPct: 0,
+      blankRatePct: 0,
+      thermometer: "NEUTRO",
+      recommendedStatus: "NAO_INICIADO",
+      studyProtocol: "AULA_PDF_COMPLETO",
+      calibrationAlert: null,
+    };
+  }
+
+  const netScore = Number((correct - wrong * penaltyFactor).toFixed(2));
+  const netAccuracyPct = Number(((netScore / totalItems) * 100).toFixed(1));
+  const errorContaminationPct =
+    answeredItems > 0 ? Number(((wrong / answeredItems) * 100).toFixed(1)) : 0;
+  const blankRatePct = Number(((blank / totalItems) * 100).toFixed(1));
+
+  // Termômetro Semafórico
+  let thermometer: ThermometerStatus = "VERMELHO";
+  if (netAccuracyPct >= 80) {
+    thermometer = "VERDE";
+  } else if (netAccuracyPct >= 60) {
+    thermometer = "AMARELO";
+  }
+
+  // Gatilho de Estudo Reverso (80% / 65%)
+  let studyProtocol: DrillMetrics["studyProtocol"] = "AULA_PDF_COMPLETO";
+  let recommendedStatus: TopicStatus = "EM_ANDAMENTO";
+
+  if (netAccuracyPct >= 80) {
+    studyProtocol = "PULAR_TEORIA_SO_REVISAO";
+    recommendedStatus = "VALIDADO";
+  } else if (netAccuracyPct >= 65) {
+    studyProtocol = "ESTUDO_CIRURGICO";
+    recommendedStatus = "REVISANDO";
+  }
+
+  // Calibração de Risco / Chute (especialmente para fator de penalidade > 0)
+  let calibrationAlert: string | null = null;
+  if (penaltyFactor > 0) {
+    if (errorContaminationPct > 20) {
+      calibrationAlert = `Excesso de risco: você errou ${errorContaminationPct}% do que marcou. Deixar dúvidas em branco elevaria sua Nota Líquida.`;
+    } else if (blankRatePct > 25 && errorContaminationPct < 12) {
+      calibrationAlert = `Conservadorismo excessivo: ${blankRatePct}% em branco com erro baixo (${errorContaminationPct}%). Há margem para arriscar itens com convicção > 70%.`;
+    }
+  }
+
+  return {
+    totalItems,
+    answeredItems,
+    netScore,
+    netAccuracyPct,
+    errorContaminationPct,
+    blankRatePct,
+    thermometer,
+    recommendedStatus,
+    studyProtocol,
+    calibrationAlert,
+  };
+}
+
+export function isSundayLockActive(lockScheduleUntilSunday: boolean): boolean {
+  if (!lockScheduleUntilSunday) return false;
+  const today = new Date().getDay(); // 0 = Domingo
+  return today !== 0;
+}

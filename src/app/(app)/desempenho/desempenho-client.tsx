@@ -231,7 +231,7 @@ export function DesempenhoClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/90 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
             <TrendingUp className="h-3.5 w-3.5" />
             {activePlan.title} · {activePlan.banca_name}
           </span>
@@ -313,7 +313,7 @@ export function DesempenhoClient({
       </section>
 
       {globalMetrics.calibrationAlert && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-900">
+        <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 p-4 text-xs text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <span>{globalMetrics.calibrationAlert}</span>
         </div>
@@ -321,13 +321,13 @@ export function DesempenhoClient({
 
       {/* Resultado do Rebalanceamento Semanal */}
       {rebalanceError && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
+        <div className="rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-900">
           {rebalanceError}
         </div>
       )}
 
       {rebalanceData && (
-        <section className="space-y-3 rounded-2xl border border-indigo-500/30 bg-indigo-500/5 p-5">
+        <section className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
           <div className="flex items-center gap-2 text-indigo-800">
             <ShieldCheck className="h-4 w-4" />
             <h2 className="text-sm font-bold">
@@ -352,8 +352,8 @@ export function DesempenhoClient({
                 <span
                   className={`shrink-0 rounded-md px-2 py-1 font-mono font-bold ${
                     adj.delta_minutes >= 0
-                      ? "bg-emerald-500/20 text-emerald-800"
-                      : "bg-amber-500/20 text-amber-800"
+                      ? "bg-emerald-100/80 text-emerald-800"
+                      : "bg-amber-100/80 text-amber-800"
                   }`}
                 >
                   {adj.delta_minutes >= 0
@@ -491,7 +491,7 @@ export function DesempenhoClient({
               Monitor do Roteador Inteligente de Modelos & Tokens
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
             <Database className="h-3 w-3" />
             Cache Hit: {tokenStats.cacheRate}%
           </span>

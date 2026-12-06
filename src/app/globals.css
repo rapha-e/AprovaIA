@@ -2,20 +2,92 @@
 
 @theme inline {
   --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   color-scheme: light;
+  --surface-canvas: #f7f5f0;
+  --surface-sidebar: #f1eee7;
+  --surface-card: #ffffff;
+  --surface-inset: #f6f4ee;
+  --border-subtle: #e7e3da;
+  --ink-primary: #1f1d1a;
+  --ink-secondary: #6b655c;
+  --accent-forest: #166534;
 }
 
 body {
-  background-color: #faf9f6;
-  color: #1c1917;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
   font-family: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  text-rendering: optimizeLegibility;
 }
 
-h1,
+/* Tipografia editorial com DM Sans Italic nos cabeçalhos principais */
+h1 {
+  font-style: italic;
+  letter-spacing: -0.025em;
+  color: #1f1d1a;
+}
+
 h2 {
   font-style: italic;
+  letter-spacing: -0.015em;
+}
+
+/* Números tabulares em timers, métricas e percentuais para zero trepidação */
+.font-mono,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sombras atmosféricas suaves e acabamento editorial em cards e inputs */
+.bg-white.shadow-xs,
+.rounded-2xl.border.bg-white,
+.rounded-xl.border.bg-white {
+  border-color: #e7e3da;
+  box-shadow:
+    0 1px 2px rgba(31, 29, 26, 0.03),
+    0 10px 28px -18px rgba(31, 29, 26, 0.09);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+input,
+select,
+textarea {
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #15803d !important;
+  box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.12);
+  background-color: #ffffff;
+}
+
+button,
+a {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+/* Scrollbar minimalista off-white */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d9d3c7;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #c2bab0;
 }

@@ -266,7 +266,7 @@ export function DiscursivaClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50/90 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200">
             <PenTool className="h-3.5 w-3.5" />
             45 min · Máx. 30 linhas · Espelho {activePlan.banca_name} (Tier 3)
           </span>
@@ -317,8 +317,8 @@ export function DiscursivaClient({
         <div
           className={`rounded-lg px-3 py-2 text-xs ${
             feedback.type === "error"
-              ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
-              : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
+              ? "border border-rose-200 bg-rose-50/90 text-rose-900"
+              : "border border-emerald-200 bg-emerald-50/90 text-emerald-900"
           }`}
         >
           {feedback.text}
@@ -392,8 +392,8 @@ export function DiscursivaClient({
                   <span
                     className={`rounded-full px-2.5 py-0.5 font-mono font-bold ${
                       overLimit
-                        ? "bg-rose-500/20 text-rose-800 ring-1 ring-rose-500/40"
-                        : "bg-emerald-500/15 text-emerald-800 ring-1 ring-emerald-500/30"
+                        ? "bg-rose-100/80 text-rose-800 ring-1 ring-rose-300"
+                        : "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200"
                     }`}
                   >
                     {lineCount} / {MAX_LINES} linhas estimadas
@@ -473,7 +473,7 @@ export function DiscursivaClient({
 
               {/* Espelho Oficial */}
               {showMirror && (
-                <div className="space-y-2 rounded-2xl border border-sky-500/30 bg-sky-500/5 p-5">
+                <div className="space-y-2 rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-sky-800">
                     Espelho de Correção Objetivo
                   </h3>
@@ -485,12 +485,12 @@ export function DiscursivaClient({
 
               {/* Resultado da Avaliação IA */}
               {evaluation && (
-                <div className="space-y-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-5">
+                <div className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-emerald-800">
                       Relatório de Correção (Espelho {activePlan.banca_name})
                     </h3>
-                    <span className="rounded-lg bg-emerald-500/20 px-3 py-1 font-mono text-base font-bold text-emerald-900">
+                    <span className="rounded-lg bg-emerald-100/80 px-3 py-1 font-mono text-base font-bold text-emerald-900">
                       {evaluation.overall_score} / 100
                     </span>
                   </div>
@@ -554,7 +554,7 @@ export function DiscursivaClient({
                   key={d.id}
                   className={`flex items-start justify-between gap-2 rounded-xl border p-3 text-xs transition-colors ${
                     activeDrill?.id === d.id
-                      ? "border-amber-500/40 bg-amber-500/10"
+                      ? "border-amber-300 bg-amber-50/90"
                       : "border-stone-200 bg-[#F5F3EE] hover:border-stone-300"
                   }`}
                 >

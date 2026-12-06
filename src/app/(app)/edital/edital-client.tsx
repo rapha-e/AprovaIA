@@ -40,15 +40,15 @@ const THERMO_STYLES: Record<
 > = {
   VERDE: {
     label: "Verde (≥80%)",
-    badge: "bg-emerald-500/15 text-emerald-800 ring-emerald-500/30",
+    badge: "bg-emerald-50 text-emerald-800 ring-emerald-200",
   },
   AMARELO: {
     label: "Amarelo (60–79%)",
-    badge: "bg-amber-500/15 text-amber-800 ring-amber-500/30",
+    badge: "bg-amber-50 text-amber-800 ring-amber-200",
   },
   VERMELHO: {
     label: "Vermelho (<60%)",
-    badge: "bg-rose-500/15 text-rose-800 ring-rose-500/30",
+    badge: "bg-rose-50 text-rose-800 ring-rose-200",
   },
   NEUTRO: {
     label: "Sem Bateria",
@@ -57,8 +57,8 @@ const THERMO_STYLES: Record<
 };
 
 const PRIORITY_STYLES: Record<PriorityLevel, string> = {
-  ALTA: "bg-rose-500/10 text-rose-800 ring-rose-500/25",
-  MEDIA: "bg-sky-500/10 text-sky-800 ring-sky-500/25",
+  ALTA: "bg-rose-50/90 text-rose-800 ring-rose-200",
+  MEDIA: "bg-sky-50/90 text-sky-800 ring-sky-200",
   BAIXA: "bg-stone-200 text-stone-600 ring-stone-300",
 };
 
@@ -245,7 +245,7 @@ export function EditalClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/90 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
             <BookOpen className="h-3.5 w-3.5" />
             {activePlan.title} · {activePlan.banca_name}
           </span>
@@ -309,7 +309,7 @@ export function EditalClient({
       </div>
 
       {feedback && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
+        <div className="rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-900">
           {feedback}
         </div>
       )}
@@ -318,7 +318,7 @@ export function EditalClient({
       {showAddTopic && (
         <form
           onSubmit={handleAddTopic}
-          className="space-y-4 rounded-xl border border-emerald-500/30 bg-white shadow-xs p-5"
+          className="space-y-4 rounded-xl border border-emerald-200 bg-white shadow-xs p-5"
         >
           <h2 className="text-sm font-semibold text-stone-900">
             Adicionar Tópico Manualmente
@@ -444,7 +444,7 @@ export function EditalClient({
           onClick={() => setBridgeOnly((v) => !v)}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ring-1 transition-colors ${
             bridgeOnly
-              ? "bg-amber-500/20 text-amber-900 ring-amber-500/40"
+              ? "bg-amber-100/80 text-amber-900 ring-amber-300"
               : "bg-[#FAF9F6] text-stone-600 ring-stone-200 hover:text-stone-800"
           }`}
         >
@@ -500,12 +500,12 @@ export function EditalClient({
                               {thermo.label}
                             </span>
                             {item.incidence_score > 0 && (
-                              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 ring-1 ring-indigo-500/30">
+                              <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 ring-1 ring-indigo-200">
                                 Incidência: {item.incidence_score}
                               </span>
                             )}
                             {item.is_cross_domain_bridge && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-500/30">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
                                 <GitBranch className="h-2.5 w-2.5" />
                                 PONTE INTERDISCIPLINAR
                               </span>
@@ -620,7 +620,7 @@ export function EditalClient({
                                   href={lesson.course_url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-800 hover:bg-sky-500/20"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-50/90 px-2 py-1 text-[11px] font-medium text-sky-800 hover:bg-sky-100/80"
                                 >
                                   <span>Abrir</span>
                                   <ExternalLink className="h-3 w-3" />
@@ -635,7 +635,7 @@ export function EditalClient({
                       {linkingTopicId === item.id && (
                         <form
                           onSubmit={(e) => handleAddMapping(e, item.id)}
-                          className="grid gap-2 rounded-lg border border-sky-500/30 bg-sky-500/5 p-3 md:grid-cols-4"
+                          className="grid gap-2 rounded-lg border border-sky-200 bg-sky-50/60 p-3 md:grid-cols-4"
                         >
                           <input
                             type="text"

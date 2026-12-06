@@ -268,10 +268,10 @@ export function BateriaClient({
 
   const thermoColor = (t: DrillMetrics["thermometer"]) => {
     if (t === "VERDE")
-      return "border-emerald-500/40 bg-emerald-500/10 text-emerald-900";
+      return "border-emerald-300 bg-emerald-50/90 text-emerald-900";
     if (t === "AMARELO")
-      return "border-amber-500/40 bg-amber-500/10 text-amber-900";
-    return "border-rose-500/40 bg-rose-500/10 text-rose-900";
+      return "border-amber-300 bg-amber-50/90 text-amber-900";
+    return "border-rose-300 bg-rose-50/90 text-rose-900";
   };
 
   return (
@@ -279,7 +279,7 @@ export function BateriaClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50/90 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
             <Target className="h-3.5 w-3.5" />
             {activePlan.banca_name} · Penalidade {activePlan.penalty_factor}x
           </span>
@@ -404,7 +404,7 @@ export function BateriaClient({
             )}
 
             {manualPrompt && (
-              <div className="space-y-2 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
+              <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-sky-800">
                     Modo Google AI Pro: copie o prompt e cole o JSON abaixo
@@ -416,7 +416,7 @@ export function BateriaClient({
                       setCopiedPrompt(true);
                       setTimeout(() => setCopiedPrompt(false), 2000);
                     }}
-                    className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-2 py-1 text-[11px] text-sky-900"
+                    className="inline-flex items-center gap-1 rounded bg-sky-100/80 px-2 py-1 text-[11px] text-sky-900"
                   >
                     {copiedPrompt ? (
                       <>
@@ -453,7 +453,7 @@ export function BateriaClient({
             )}
 
             {arenaError && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
+              <div className="rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-900">
                 {arenaError}
               </div>
             )}
@@ -537,9 +537,9 @@ export function BateriaClient({
                     key={q.id}
                     className={`space-y-3 rounded-xl border p-5 ${
                       isRight
-                        ? "border-emerald-500/40 bg-emerald-500/5"
+                        ? "border-emerald-300 bg-emerald-50/60"
                         : isWrong
-                          ? "border-rose-500/40 bg-rose-500/5"
+                          ? "border-rose-300 bg-rose-50/60"
                           : "border-stone-200 bg-white shadow-xs"
                     }`}
                   >
@@ -550,7 +550,7 @@ export function BateriaClient({
                         </span>
                         <span className="text-stone-600">{q.discipline}</span>
                         {q.is_cross_domain_bridge && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-500/30">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
                             <GitBranch className="h-2.5 w-2.5" />
                             PONTE INTERDISCIPLINAR
                           </span>
@@ -603,8 +603,8 @@ export function BateriaClient({
                             className={`rounded-lg py-2 text-xs font-semibold ring-1 transition-colors ${
                               chosen === opt.val
                                 ? opt.val === "BLANK"
-                                  ? "bg-amber-500/20 text-amber-900 ring-amber-500/50"
-                                  : "bg-emerald-500/20 text-emerald-900 ring-emerald-500/50"
+                                  ? "bg-amber-100/80 text-amber-900 ring-amber-500/50"
+                                  : "bg-emerald-100/80 text-emerald-900 ring-emerald-500/50"
                                 : "bg-[#FAF9F6] text-stone-600 ring-stone-200 hover:text-stone-800"
                             }`}
                           >
@@ -629,7 +629,7 @@ export function BateriaClient({
                               }
                               className={`block w-full rounded-lg px-3 py-2 text-left text-xs ring-1 transition-colors ${
                                 chosen === letter
-                                  ? "bg-emerald-500/20 text-emerald-900 ring-emerald-500/50"
+                                  ? "bg-emerald-100/80 text-emerald-900 ring-emerald-500/50"
                                   : "bg-[#FAF9F6] text-stone-700 ring-stone-200 hover:bg-[#F5F3EE]"
                               }`}
                             >
@@ -648,7 +648,7 @@ export function BateriaClient({
                           }
                           className={`rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ${
                             chosen === "BLANK"
-                              ? "bg-amber-500/20 text-amber-900 ring-amber-500/50"
+                              ? "bg-amber-100/80 text-amber-900 ring-amber-500/50"
                               : "bg-[#FAF9F6] text-stone-600 ring-stone-200"
                           }`}
                         >
@@ -783,7 +783,7 @@ export function BateriaClient({
             </div>
 
             {logError && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
+              <div className="rounded-lg border border-rose-200 bg-rose-50/90 px-3 py-2 text-xs text-rose-900">
                 {logError}
               </div>
             )}

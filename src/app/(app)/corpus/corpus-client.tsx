@@ -242,7 +242,7 @@ export function CorpusClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-800 ring-1 ring-indigo-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50/90 px-2.5 py-1 text-xs font-medium text-indigo-800 ring-1 ring-indigo-200">
             <Dna className="h-3.5 w-3.5" />
             Engenharia Reversa · {activePlan.banca_name}
           </span>
@@ -354,7 +354,7 @@ export function CorpusClient({
             onClick={() => setTab(t.id)}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
               tab === t.id
-                ? "bg-indigo-500/20 text-indigo-900 ring-1 ring-indigo-500/40"
+                ? "bg-indigo-100/80 text-indigo-900 ring-1 ring-indigo-300"
                 : "bg-[#F5F3EE] text-stone-600 hover:text-stone-800"
             }`}
           >
@@ -366,7 +366,7 @@ export function CorpusClient({
       {/* ABA 1: DNA DA BANCA */}
       {tab === "dna" && (
         <div className="space-y-5">
-          <div className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 p-5">
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-stone-900">
@@ -423,7 +423,7 @@ export function CorpusClient({
                       setCopiedPrompt(true);
                       setTimeout(() => setCopiedPrompt(false), 2000);
                     }}
-                    className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-2 py-1 text-[11px] text-sky-900"
+                    className="inline-flex items-center gap-1 rounded bg-sky-100/80 px-2 py-1 text-[11px] text-sky-900"
                   >
                     {copiedPrompt ? (
                       <>
@@ -472,10 +472,10 @@ export function CorpusClient({
               <div
                 className={`mt-3 rounded-lg px-3 py-2 text-xs ${
                   dnaFeedback.type === "error"
-                    ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
+                    ? "border border-rose-200 bg-rose-50/90 text-rose-900"
                     : dnaFeedback.type === "success"
-                      ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
-                      : "border border-sky-500/30 bg-sky-500/10 text-sky-900"
+                      ? "border border-emerald-200 bg-emerald-50/90 text-emerald-900"
+                      : "border border-sky-200 bg-sky-50/90 text-sky-900"
                 }`}
               >
                 {dnaFeedback.text}
@@ -540,7 +540,7 @@ export function CorpusClient({
                         {profile.primary_sources.map((src) => (
                           <span
                             key={src}
-                            className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-900 ring-1 ring-emerald-500/20"
+                            className="rounded-md bg-emerald-50/90 px-2 py-0.5 text-[11px] text-emerald-900 ring-1 ring-emerald-500/20"
                           >
                             {src}
                           </span>
@@ -622,7 +622,7 @@ export function CorpusClient({
                 onClick={() => setIngestMode("batch")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
                   ingestMode === "batch"
-                    ? "bg-emerald-500/20 text-emerald-900 ring-1 ring-emerald-500/40"
+                    ? "bg-emerald-100/80 text-emerald-900 ring-1 ring-emerald-300"
                     : "bg-[#FAF9F6] text-stone-600"
                 }`}
               >
@@ -634,7 +634,7 @@ export function CorpusClient({
                 onClick={() => setIngestMode("single")}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold ${
                   ingestMode === "single"
-                    ? "bg-emerald-500/20 text-emerald-900 ring-1 ring-emerald-500/40"
+                    ? "bg-emerald-100/80 text-emerald-900 ring-1 ring-emerald-300"
                     : "bg-[#FAF9F6] text-stone-600"
                 }`}
               >
@@ -750,8 +750,8 @@ export function CorpusClient({
                 <div
                   className={`rounded-lg px-3 py-2 text-xs ${
                     ingestFeedback.type === "error"
-                      ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
-                      : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
+                      ? "border border-rose-200 bg-rose-50/90 text-rose-900"
+                      : "border border-emerald-200 bg-emerald-50/90 text-emerald-900"
                   }`}
                 >
                   {ingestFeedback.text}
@@ -819,10 +819,10 @@ export function CorpusClient({
                       <span
                         className={`rounded px-2 py-0.5 font-bold ${
                           q.official_answer === "C"
-                            ? "bg-emerald-500/15 text-emerald-800"
+                            ? "bg-emerald-50 text-emerald-800"
                             : q.official_answer === "E"
-                              ? "bg-rose-500/15 text-rose-800"
-                              : "bg-sky-500/15 text-sky-800"
+                              ? "bg-rose-50 text-rose-800"
+                              : "bg-sky-50 text-sky-800"
                         }`}
                       >
                         Gab: {q.official_answer}

@@ -187,7 +187,7 @@ export function ErrosClient({
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-800 ring-1 ring-rose-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50/90 px-2.5 py-1 text-xs font-medium text-rose-800 ring-1 ring-rose-200">
             <AlertTriangle className="h-3.5 w-3.5" />
             Ciclo Espaçado 24h → 7d → 30d → Arquivar
           </span>
@@ -250,7 +250,7 @@ export function ErrosClient({
       {showAdd && (
         <form
           onSubmit={handleAddError}
-          className="space-y-4 rounded-xl border border-emerald-500/30 bg-white shadow-xs p-5"
+          className="space-y-4 rounded-xl border border-emerald-200 bg-white shadow-xs p-5"
         >
           <h2 className="text-sm font-semibold text-stone-900">
             Novo Registro (Log de Auditoria Enxuto)
@@ -372,7 +372,7 @@ export function ErrosClient({
               onClick={() => setStageFilter(tab.id)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 stageFilter === tab.id
-                  ? "bg-emerald-500/20 text-emerald-900 ring-1 ring-emerald-500/40"
+                  ? "bg-emerald-100/80 text-emerald-900 ring-1 ring-emerald-300"
                   : "bg-[#F5F3EE] text-stone-600 hover:text-stone-800"
               }`}
             >
@@ -433,8 +433,8 @@ export function ErrosClient({
                       <span
                         className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                           card.outcome_type === "ERREI_COM_PENALIDADE"
-                            ? "bg-rose-500/20 text-rose-800"
-                            : "bg-amber-500/20 text-amber-800"
+                            ? "bg-rose-100/80 text-rose-800"
+                            : "bg-amber-100/80 text-amber-800"
                         }`}
                       >
                         {card.outcome_type === "ERREI_COM_PENALIDADE"
@@ -477,7 +477,7 @@ export function ErrosClient({
                   </div>
 
                   {revealed ? (
-                    <div className="rounded-lg bg-emerald-500/5 p-3 text-xs text-emerald-950 ring-1 ring-emerald-500/25">
+                    <div className="rounded-lg bg-emerald-50/60 p-3 text-xs text-emerald-950 ring-1 ring-emerald-200">
                       <span className="font-semibold text-emerald-700">
                         Regra de Ouro:{" "}
                       </span>
@@ -493,7 +493,7 @@ export function ErrosClient({
                           return next;
                         })
                       }
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 py-2.5 text-xs font-semibold text-sky-800 hover:border-sky-500/50 hover:bg-sky-500/5"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 py-2.5 text-xs font-semibold text-sky-800 hover:border-sky-500/50 hover:bg-sky-50/60"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       <span>Tente responder em voz alta e clique para revelar</span>
@@ -522,7 +522,7 @@ export function ErrosClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleReview(card.id, false)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-semibold text-rose-900 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-100/80 px-2.5 py-1 font-semibold text-rose-900 ring-1 ring-rose-300 hover:bg-rose-500/30"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>Errei (24h)</span>
@@ -531,7 +531,7 @@ export function ErrosClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleReview(card.id, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-900 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-100/80 px-2.5 py-1 font-semibold text-emerald-900 ring-1 ring-emerald-300 hover:bg-emerald-500/30"
                       >
                         <CheckCircle2 className="h-3 w-3" />
                         <span>Acertei (Avançar)</span>

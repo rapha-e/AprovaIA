@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DM_Sans } from "next/font/google";
+import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -7,6 +7,13 @@ const dmSans = DM_Sans({
   weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--font-dm-sans",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-mono-code",
   display: "swap",
 });
 
@@ -22,8 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={dmSans.variable}>
-      <body className="min-h-screen bg-[#FAF9F6] font-sans text-stone-900 antialiased selection:bg-emerald-200/70 selection:text-emerald-950">
+    <html lang="pt-BR" className={`${dmSans.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen bg-[#F7F5F0] font-sans text-[#1F1D1A] antialiased selection:bg-emerald-800/15 selection:text-emerald-950">
         {children}
       </body>
     </html>

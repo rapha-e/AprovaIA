@@ -11,12 +11,16 @@ export default async function ProtectedAppLayout({
   let userEmail: string | null = null;
 
   if (supabaseReady) {
-    const supabase = await createClient();
-    if (supabase) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      userEmail = user?.email ?? null;
+    try {
+      const supabase = await createClient();
+      if (supabase) {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        userEmail = user?.email ?? null;
+      }
+    } catch (error) {
+      console.error("[AprovaIA Layout] Erro ao obter usuário:", error);
     }
   }
 

@@ -91,18 +91,18 @@ export function BateriaClient({
 
   if (!activePlan) {
     return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
-        <Target className="mx-auto h-8 w-8 text-emerald-400" />
-        <h1 className="mt-3 text-lg font-bold text-zinc-100">
+      <div className="rounded-2xl border border-stone-200 bg-white shadow-xs p-8 text-center">
+        <Target className="mx-auto h-8 w-8 text-emerald-700" />
+        <h1 className="mt-3 text-lg font-bold text-stone-900">
           Nenhum plano ativo configurado
         </h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-stone-600">
           Configure seu concurso e importe o edital no Onboarding para gerar
           micro-baterias calibradas pela banca.
         </p>
         <Link
           href="/onboarding"
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"
         >
           <Sparkles className="h-4 w-4" />
           <span>Ir para Onboarding</span>
@@ -268,25 +268,25 @@ export function BateriaClient({
 
   const thermoColor = (t: DrillMetrics["thermometer"]) => {
     if (t === "VERDE")
-      return "border-emerald-500/40 bg-emerald-500/10 text-emerald-200";
+      return "border-emerald-500/40 bg-emerald-500/10 text-emerald-900";
     if (t === "AMARELO")
-      return "border-amber-500/40 bg-amber-500/10 text-amber-200";
-    return "border-rose-500/40 bg-rose-500/10 text-rose-200";
+      return "border-amber-500/40 bg-amber-500/10 text-amber-900";
+    return "border-rose-500/40 bg-rose-500/10 text-rose-900";
   };
 
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
             <Target className="h-3.5 w-3.5" />
             {activePlan.banca_name} · Penalidade {activePlan.penalty_factor}x
           </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
             Micro-Baterias IA & Termômetro Semafórico
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-stone-600">
             Valide a fixação pós-bloco com questões calibradas pelo DNA da
             banca, atualize o termômetro e alimente o Caderno de Erros
             automaticamente.
@@ -299,8 +299,8 @@ export function BateriaClient({
             onClick={() => setMode("ai_arena")}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
               mode === "ai_arena"
-                ? "bg-emerald-500 text-zinc-950"
-                : "bg-zinc-900 text-zinc-300 ring-1 ring-zinc-800"
+                ? "bg-emerald-700 text-white"
+                : "bg-[#F5F3EE] text-stone-700 ring-1 ring-stone-200"
             }`}
           >
             Arena Micro-Bateria IA
@@ -310,8 +310,8 @@ export function BateriaClient({
             onClick={() => setMode("manual_log")}
             className={`rounded-lg px-3.5 py-2 text-xs font-semibold ${
               mode === "manual_log"
-                ? "bg-emerald-500 text-zinc-950"
-                : "bg-zinc-900 text-zinc-300 ring-1 ring-zinc-800"
+                ? "bg-emerald-700 text-white"
+                : "bg-[#F5F3EE] text-stone-700 ring-1 ring-stone-200"
             }`}
           >
             Registrar Simulado / Externo
@@ -323,16 +323,16 @@ export function BateriaClient({
       {mode === "ai_arena" && (
         <div className="space-y-6">
           {/* Controles de geração */}
-          <div className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+          <div className="space-y-4 rounded-2xl border border-stone-200 bg-white shadow-xs p-5">
             <div className="grid gap-3 md:grid-cols-12">
               <div className="space-y-1 md:col-span-7">
-                <label className="text-xs font-medium text-zinc-400">
+                <label className="text-xs font-medium text-stone-600">
                   Tópico do Edital para Validar
                 </label>
                 <select
                   value={selectedTopicId}
                   onChange={(e) => setSelectedTopicId(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
                 >
                   {topics.length === 0 ? (
                     <option value="">
@@ -350,13 +350,13 @@ export function BateriaClient({
               </div>
 
               <div className="space-y-1 md:col-span-2">
-                <label className="text-xs font-medium text-zinc-400">
+                <label className="text-xs font-medium text-stone-600">
                   Qtd. Itens
                 </label>
                 <select
                   value={questionCount}
                   onChange={(e) => setQuestionCount(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
                 >
                   <option value={5}>5 questões</option>
                   <option value={8}>8 questões</option>
@@ -369,7 +369,7 @@ export function BateriaClient({
                   type="button"
                   disabled={loadingQuestions || !selectedTopicId}
                   onClick={() => handleGenerateDrill(false)}
-                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>
@@ -385,7 +385,7 @@ export function BateriaClient({
                   title="Ignorar cache e gerar questões inéditas"
                   disabled={loadingQuestions || !selectedTopicId}
                   onClick={() => handleGenerateDrill(true)}
-                  className="rounded-lg border border-zinc-800 bg-zinc-950 p-2 text-zinc-300 hover:bg-zinc-800 disabled:opacity-50"
+                  className="rounded-lg border border-stone-200 bg-[#FAF9F6] p-2 text-stone-700 hover:bg-stone-200 disabled:opacity-50"
                 >
                   <RefreshCw className="h-4 w-4" />
                 </button>
@@ -393,9 +393,9 @@ export function BateriaClient({
             </div>
 
             {generationMeta && (
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
-                <span className="inline-flex items-center gap-1 rounded-full bg-zinc-950 px-2.5 py-0.5 ring-1 ring-zinc-800">
-                  <Database className="h-3 w-3 text-emerald-400" />
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-stone-600">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FAF9F6] px-2.5 py-0.5 ring-1 ring-stone-200">
+                  <Database className="h-3 w-3 text-emerald-700" />
                   {generationMeta.cacheHit
                     ? "Cache Hit Supabase (0 tokens gastos)"
                     : `Gerado via ${generationMeta.modelTier} (${generationMeta.modelName})`}
@@ -406,7 +406,7 @@ export function BateriaClient({
             {manualPrompt && (
               <div className="space-y-2 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-sky-300">
+                  <span className="text-xs font-semibold text-sky-800">
                     Modo Google AI Pro: copie o prompt e cole o JSON abaixo
                   </span>
                   <button
@@ -416,7 +416,7 @@ export function BateriaClient({
                       setCopiedPrompt(true);
                       setTimeout(() => setCopiedPrompt(false), 2000);
                     }}
-                    className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-2 py-1 text-[11px] text-sky-200"
+                    className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-2 py-1 text-[11px] text-sky-900"
                   >
                     {copiedPrompt ? (
                       <>
@@ -431,7 +431,7 @@ export function BateriaClient({
                     )}
                   </button>
                 </div>
-                <pre className="max-h-36 overflow-auto rounded bg-zinc-950 p-2 text-[11px] text-zinc-400">
+                <pre className="max-h-36 overflow-auto rounded bg-[#FAF9F6] p-2 text-[11px] text-stone-600">
                   {manualPrompt}
                 </pre>
                 <textarea
@@ -439,13 +439,13 @@ export function BateriaClient({
                   value={manualJson}
                   onChange={(e) => setManualJson(e.target.value)}
                   placeholder='{"questions": [...]}'
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-2 font-mono text-xs text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] p-2 font-mono text-xs text-stone-900"
                 />
                 <button
                   type="button"
                   disabled={loadingQuestions || !manualJson.trim()}
                   onClick={() => handleGenerateDrill(true, true)}
-                  className="rounded-lg bg-zinc-100 px-3.5 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-white"
+                  className="rounded-lg bg-stone-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-800"
                 >
                   Importar Questões e Iniciar Arena
                 </button>
@@ -453,7 +453,7 @@ export function BateriaClient({
             )}
 
             {arenaError && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
                 {arenaError}
               </div>
             )}
@@ -476,7 +476,7 @@ export function BateriaClient({
                 </div>
                 <Link
                   href="/erros"
-                  className="rounded-lg bg-zinc-950/70 px-3.5 py-2 text-xs font-semibold text-zinc-100 ring-1 ring-white/15 hover:bg-zinc-900"
+                  className="rounded-lg bg-[#F5F3EE] px-3.5 py-2 text-xs font-semibold text-stone-900 ring-1 ring-stone-300 hover:bg-[#F5F3EE]"
                 >
                   Ver {submittedResult.errorsLoggedCount} card(s) no Caderno de
                   Erros →
@@ -484,19 +484,19 @@ export function BateriaClient({
               </div>
 
               <div className="grid grid-cols-3 gap-2 text-xs">
-                <div className="rounded-lg bg-zinc-950/40 p-2.5">
+                <div className="rounded-lg bg-white/70 p-2.5">
                   <p className="opacity-75">Contaminação Erro</p>
                   <p className="text-base font-bold">
                     {submittedResult.metrics.errorContaminationPct}%
                   </p>
                 </div>
-                <div className="rounded-lg bg-zinc-950/40 p-2.5">
+                <div className="rounded-lg bg-white/70 p-2.5">
                   <p className="opacity-75">Taxa de Brancos</p>
                   <p className="text-base font-bold">
                     {submittedResult.metrics.blankRatePct}%
                   </p>
                 </div>
-                <div className="rounded-lg bg-zinc-950/40 p-2.5">
+                <div className="rounded-lg bg-white/70 p-2.5">
                   <p className="opacity-75">Estudo Reverso</p>
                   <p className="text-xs font-bold">
                     {submittedResult.metrics.studyProtocol ===
@@ -511,7 +511,7 @@ export function BateriaClient({
               </div>
 
               {submittedResult.metrics.calibrationAlert && (
-                <p className="flex items-start gap-2 rounded-lg bg-zinc-950/50 p-3 text-xs">
+                <p className="flex items-start gap-2 rounded-lg bg-white/80 p-3 text-xs">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>{submittedResult.metrics.calibrationAlert}</span>
                 </p>
@@ -540,17 +540,17 @@ export function BateriaClient({
                         ? "border-emerald-500/40 bg-emerald-500/5"
                         : isWrong
                           ? "border-rose-500/40 bg-rose-500/5"
-                          : "border-zinc-800 bg-zinc-900/40"
+                          : "border-stone-200 bg-white shadow-xs"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
-                        <span className="rounded bg-zinc-800 px-2 py-0.5 font-bold text-zinc-200">
+                        <span className="rounded bg-stone-200 px-2 py-0.5 font-bold text-stone-800">
                           Item {idx + 1}
                         </span>
-                        <span className="text-zinc-400">{q.discipline}</span>
+                        <span className="text-stone-600">{q.discipline}</span>
                         {q.is_cross_domain_bridge && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/30">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-500/30">
                             <GitBranch className="h-2.5 w-2.5" />
                             PONTE INTERDISCIPLINAR
                           </span>
@@ -560,17 +560,17 @@ export function BateriaClient({
                       {isCorrected && (
                         <span className="inline-flex items-center gap-1 font-bold">
                           {isRight ? (
-                            <span className="flex items-center gap-1 text-emerald-400">
+                            <span className="flex items-center gap-1 text-emerald-700">
                               <CheckCircle2 className="h-4 w-4" /> Acertou (+1)
                             </span>
                           ) : isWrong ? (
-                            <span className="flex items-center gap-1 text-rose-400">
+                            <span className="flex items-center gap-1 text-rose-700">
                               <XCircle className="h-4 w-4" /> Errou (-
                               {activePlan.penalty_factor}) · Gab:{" "}
                               {q.expected_answer}
                             </span>
                           ) : (
-                            <span className="text-amber-300">
+                            <span className="text-amber-800">
                               Em Branco (0) · Gab: {q.expected_answer}
                             </span>
                           )}
@@ -578,7 +578,7 @@ export function BateriaClient({
                       )}
                     </div>
 
-                    <p className="text-sm leading-relaxed text-zinc-100">
+                    <p className="text-sm leading-relaxed text-stone-900">
                       {q.statement}
                     </p>
 
@@ -603,9 +603,9 @@ export function BateriaClient({
                             className={`rounded-lg py-2 text-xs font-semibold ring-1 transition-colors ${
                               chosen === opt.val
                                 ? opt.val === "BLANK"
-                                  ? "bg-amber-500/20 text-amber-200 ring-amber-500/50"
-                                  : "bg-emerald-500/20 text-emerald-200 ring-emerald-500/50"
-                                : "bg-zinc-950 text-zinc-400 ring-zinc-800 hover:text-zinc-200"
+                                  ? "bg-amber-500/20 text-amber-900 ring-amber-500/50"
+                                  : "bg-emerald-500/20 text-emerald-900 ring-emerald-500/50"
+                                : "bg-[#FAF9F6] text-stone-600 ring-stone-200 hover:text-stone-800"
                             }`}
                           >
                             {opt.label}
@@ -629,8 +629,8 @@ export function BateriaClient({
                               }
                               className={`block w-full rounded-lg px-3 py-2 text-left text-xs ring-1 transition-colors ${
                                 chosen === letter
-                                  ? "bg-emerald-500/20 text-emerald-200 ring-emerald-500/50"
-                                  : "bg-zinc-950 text-zinc-300 ring-zinc-800 hover:bg-zinc-900"
+                                  ? "bg-emerald-500/20 text-emerald-900 ring-emerald-500/50"
+                                  : "bg-[#FAF9F6] text-stone-700 ring-stone-200 hover:bg-[#F5F3EE]"
                               }`}
                             >
                               {optText}
@@ -648,8 +648,8 @@ export function BateriaClient({
                           }
                           className={`rounded-lg px-3 py-1.5 text-xs font-medium ring-1 ${
                             chosen === "BLANK"
-                              ? "bg-amber-500/20 text-amber-200 ring-amber-500/50"
-                              : "bg-zinc-950 text-zinc-400 ring-zinc-800"
+                              ? "bg-amber-500/20 text-amber-900 ring-amber-500/50"
+                              : "bg-[#FAF9F6] text-stone-600 ring-stone-200"
                           }`}
                         >
                           Deixar em Branco
@@ -659,12 +659,12 @@ export function BateriaClient({
 
                     {/* Comentário Pós-Correção */}
                     {isCorrected && (
-                      <div className="space-y-1.5 rounded-lg bg-zinc-950/80 p-3 text-xs ring-1 ring-zinc-800">
-                        <p className="text-rose-300">
+                      <div className="space-y-1.5 rounded-lg bg-[#F5F3EE] p-3 text-xs ring-1 ring-stone-200">
+                        <p className="text-rose-800">
                           <strong>Veneno da Assertiva:</strong>{" "}
                           {q.poison_explanation}
                         </p>
-                        <p className="text-emerald-200">
+                        <p className="text-emerald-900">
                           <strong>Regra de Ouro:</strong> {q.explanation}
                         </p>
                       </div>
@@ -678,7 +678,7 @@ export function BateriaClient({
                   type="button"
                   disabled={isPending}
                   onClick={handleFinishArena}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 py-3 text-sm font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50"
                 >
                   <CheckCircle2 className="h-4 w-4" />
                   <span>
@@ -698,11 +698,11 @@ export function BateriaClient({
         <div className="grid gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleManualLogSubmit}
-            className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6 lg:col-span-7"
+            className="space-y-4 rounded-2xl border border-stone-200 bg-white shadow-xs p-6 lg:col-span-7"
           >
             <div className="flex items-center gap-2">
-              <ClipboardList className="h-4 w-4 text-emerald-400" />
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <ClipboardList className="h-4 w-4 text-emerald-700" />
+              <h2 className="text-sm font-semibold text-stone-900">
                 Registrar Bateria Externa (Simulado / Gran Questões)
               </h2>
             </div>
@@ -713,7 +713,7 @@ export function BateriaClient({
                 onChange={(e) =>
                   setLogSource(e.target.value as DrillSourceType)
                 }
-                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
               >
                 <option value="SIMULADO">Simulado de Domingo</option>
                 <option value="PROVA_ANTERIOR">Prova Anterior / Gran</option>
@@ -727,7 +727,7 @@ export function BateriaClient({
                   const found = topics.find((t) => t.id === e.target.value);
                   if (found) setLogDiscipline(found.discipline);
                 }}
-                className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
               >
                 <option value="">Simulado Geral (sem tópico único)</option>
                 {topics.map((t) => (
@@ -745,45 +745,45 @@ export function BateriaClient({
                 value={logDiscipline}
                 onChange={(e) => setLogDiscipline(e.target.value)}
                 placeholder="Disciplina ou 'Simulado Integrado'"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
               />
             )}
 
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="text-xs text-emerald-300">Certas</label>
+                <label className="text-xs text-emerald-800">Certas</label>
                 <input
                   type="number"
                   min="0"
                   value={logCorrect}
                   onChange={(e) => setLogCorrect(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-sm text-stone-900"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-rose-300">Erradas</label>
+                <label className="text-xs text-rose-800">Erradas</label>
                 <input
                   type="number"
                   min="0"
                   value={logWrong}
                   onChange={(e) => setLogWrong(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-sm text-stone-900"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-xs text-amber-300">Em Branco</label>
+                <label className="text-xs text-amber-800">Em Branco</label>
                 <input
                   type="number"
                   min="0"
                   value={logBlank}
                   onChange={(e) => setLogBlank(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-sm text-stone-900"
                 />
               </div>
             </div>
 
             {logError && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
                 {logError}
               </div>
             )}
@@ -806,19 +806,19 @@ export function BateriaClient({
             <button
               type="submit"
               disabled={isPending}
-              className="w-full rounded-lg bg-emerald-500 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="w-full rounded-lg bg-emerald-700 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
             >
               Calcular Nota Líquida & Salvar
             </button>
           </form>
 
           {/* Histórico recente */}
-          <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 lg:col-span-5">
-            <h3 className="text-sm font-semibold text-zinc-100">
+          <div className="space-y-3 rounded-2xl border border-stone-200 bg-white shadow-xs p-5 lg:col-span-5">
+            <h3 className="text-sm font-semibold text-stone-900">
               Últimas Baterias Registradas
             </h3>
             {recentDrills.length === 0 ? (
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-stone-500">
                 Nenhuma bateria registrada ainda.
               </p>
             ) : (
@@ -826,18 +826,18 @@ export function BateriaClient({
                 {recentDrills.map((d) => (
                   <div
                     key={d.id}
-                    className="flex items-center justify-between rounded-lg bg-zinc-950/70 px-3 py-2.5 text-xs ring-1 ring-zinc-800"
+                    className="flex items-center justify-between rounded-lg bg-[#F5F3EE] px-3 py-2.5 text-xs ring-1 ring-stone-200"
                   >
                     <div>
-                      <p className="font-semibold text-zinc-200">
+                      <p className="font-semibold text-stone-800">
                         {d.discipline}
                       </p>
-                      <p className="text-[11px] text-zinc-500">
+                      <p className="text-[11px] text-stone-500">
                         {d.drill_date} · C:{d.correct_count} E:{d.wrong_count}{" "}
                         B:{d.blank_count}
                       </p>
                     </div>
-                    <span className="font-mono text-sm font-bold text-emerald-300">
+                    <span className="font-mono text-sm font-bold text-emerald-800">
                       {d.net_score} líq.
                     </span>
                   </div>

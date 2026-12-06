@@ -122,18 +122,18 @@ export function ErrosClient({
 
   if (!activePlan) {
     return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
-        <AlertTriangle className="mx-auto h-8 w-8 text-amber-400" />
-        <h1 className="mt-3 text-lg font-bold text-zinc-100">
+      <div className="rounded-2xl border border-stone-200 bg-white shadow-xs p-8 text-center">
+        <AlertTriangle className="mx-auto h-8 w-8 text-amber-700" />
+        <h1 className="mt-3 text-lg font-bold text-stone-900">
           Nenhum plano ativo configurado
         </h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-stone-600">
           Configure seu concurso no Onboarding para usar o Caderno de Erros
           24h/7d/30d.
         </p>
         <Link
           href="/onboarding"
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white"
         >
           <Sparkles className="h-4 w-4" />
           <span>Ir para Onboarding</span>
@@ -185,16 +185,16 @@ export function ErrosClient({
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 ring-1 ring-rose-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-800 ring-1 ring-rose-500/25">
             <AlertTriangle className="h-3.5 w-3.5" />
             Ciclo Espaçado 24h → 7d → 30d → Arquivar
           </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
             Caderno de Erros Calibrado
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-stone-600">
             Priorize zerar cards <strong>ERREI -1</strong> (excesso de
             confiança) nos 30 minutos do Bloco C.
           </p>
@@ -203,7 +203,7 @@ export function ErrosClient({
         <button
           type="button"
           onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
         >
           <Plus className="h-4 w-4" />
           <span>Registrar Erro / Dúvida</span>
@@ -212,35 +212,35 @@ export function ErrosClient({
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-amber-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-amber-700">
             Vencidos Hoje
           </p>
-          <p className="mt-1 text-2xl font-bold text-amber-300">
+          <p className="mt-1 text-2xl font-bold text-amber-800">
             {stats.dueNow}
           </p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-rose-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-rose-700">
             ERREI -1 Ativos
           </p>
-          <p className="mt-1 text-2xl font-bold text-rose-300">
+          <p className="mt-1 text-2xl font-bold text-rose-800">
             {stats.penaltyActive}
           </p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-sky-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-sky-700">
             BRANCO 0 Ativos
           </p>
-          <p className="mt-1 text-2xl font-bold text-sky-300">
+          <p className="mt-1 text-2xl font-bold text-sky-800">
             {stats.blankActive}
           </p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-emerald-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-emerald-700">
             Consolidados (30d+)
           </p>
-          <p className="mt-1 text-2xl font-bold text-emerald-300">
+          <p className="mt-1 text-2xl font-bold text-emerald-800">
             {stats.archived}
           </p>
         </div>
@@ -250,9 +250,9 @@ export function ErrosClient({
       {showAdd && (
         <form
           onSubmit={handleAddError}
-          className="space-y-4 rounded-xl border border-emerald-500/30 bg-zinc-900/60 p-5"
+          className="space-y-4 rounded-xl border border-emerald-500/30 bg-white shadow-xs p-5"
         >
-          <h2 className="text-sm font-semibold text-zinc-100">
+          <h2 className="text-sm font-semibold text-stone-900">
             Novo Registro (Log de Auditoria Enxuto)
           </h2>
 
@@ -264,7 +264,7 @@ export function ErrosClient({
                 const found = topics.find((t) => t.id === e.target.value);
                 if (found) setDiscipline(found.discipline);
               }}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             >
               <option value="">Tópico do edital (opcional)</option>
               {topics.map((t) => (
@@ -280,7 +280,7 @@ export function ErrosClient({
               value={discipline}
               onChange={(e) => setDiscipline(e.target.value)}
               placeholder="Disciplina"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
 
             <select
@@ -288,7 +288,7 @@ export function ErrosClient({
               onChange={(e) =>
                 setOutcomeType(e.target.value as ErrorOutcomeType)
               }
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             >
               <option value="ERREI_COM_PENALIDADE">
                 [ERREI -1] Perda de ponto líquido
@@ -303,7 +303,7 @@ export function ErrosClient({
             <select
               value={rootCause}
               onChange={(e) => setRootCause(e.target.value as ErrorRootCause)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             >
               <option value="PEGADINHA_LITERALIDADE">
                 Causa: Pegadinha / Literalidade
@@ -317,7 +317,7 @@ export function ErrosClient({
               value={poisonAssertion}
               onChange={(e) => setPoisonAssertion(e.target.value)}
               placeholder="O Veneno da Assertiva (ex.: banca trocou 'reconhecimento' por 'isolamento')"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 md:col-span-2"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900 md:col-span-2"
             />
           </div>
 
@@ -327,25 +327,25 @@ export function ErrosClient({
             value={goldenRule}
             onChange={(e) => setGoldenRule(e.target.value)}
             placeholder="Regra de Ouro (máx. 3 linhas): resposta direta, comando real ou artigo de lei corrigido."
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-100"
+            className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-stone-900"
           />
 
           {formError && (
-            <p className="text-xs text-rose-300">{formError}</p>
+            <p className="text-xs text-rose-800">{formError}</p>
           )}
 
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowAdd(false)}
-              className="rounded-lg px-3 py-1.5 text-xs text-zinc-400"
+              className="rounded-lg px-3 py-1.5 text-xs text-stone-600"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+              className="rounded-lg bg-emerald-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
             >
               Salvar no Ciclo 24H
             </button>
@@ -372,8 +372,8 @@ export function ErrosClient({
               onClick={() => setStageFilter(tab.id)}
               className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                 stageFilter === tab.id
-                  ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40"
-                  : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                  ? "bg-emerald-500/20 text-emerald-900 ring-1 ring-emerald-500/40"
+                  : "bg-[#F5F3EE] text-stone-600 hover:text-stone-800"
               }`}
             >
               {tab.label}
@@ -383,13 +383,13 @@ export function ErrosClient({
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-500" />
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-stone-500" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar card..."
-              className="rounded-lg border border-zinc-800 bg-zinc-950 py-1.5 pl-8 pr-3 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] py-1.5 pl-8 pr-3 text-xs text-stone-900"
             />
           </div>
           <select
@@ -397,7 +397,7 @@ export function ErrosClient({
             onChange={(e) =>
               setOutcomeFilter(e.target.value as "ALL" | ErrorOutcomeType)
             }
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
+            className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-800"
           >
             <option value="ALL">Todos os saldos</option>
             <option value="ERREI_COM_PENALIDADE">Só ERREI -1</option>
@@ -408,7 +408,7 @@ export function ErrosClient({
 
       {/* Lista de Cards */}
       {filtered.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
+        <div className="rounded-xl border border-dashed border-stone-200 p-10 text-center text-sm text-stone-500">
           {stageFilter === "DUE_NOW"
             ? "Parabéns! Fila de revisão vencida zerada no momento."
             : "Nenhum card encontrado neste filtro."}
@@ -425,7 +425,7 @@ export function ErrosClient({
             return (
               <div
                 key={card.id}
-                className="flex flex-col justify-between space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
+                className="flex flex-col justify-between space-y-3 rounded-xl border border-stone-200 bg-white shadow-xs p-5"
               >
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -433,18 +433,18 @@ export function ErrosClient({
                       <span
                         className={`rounded px-2 py-0.5 text-[10px] font-bold ${
                           card.outcome_type === "ERREI_COM_PENALIDADE"
-                            ? "bg-rose-500/20 text-rose-300"
-                            : "bg-amber-500/20 text-amber-300"
+                            ? "bg-rose-500/20 text-rose-800"
+                            : "bg-amber-500/20 text-amber-800"
                         }`}
                       >
                         {card.outcome_type === "ERREI_COM_PENALIDADE"
                           ? "ERREI -1"
                           : "BRANCO 0"}
                       </span>
-                      <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-200">
+                      <span className="rounded bg-stone-200 px-2 py-0.5 text-[10px] font-semibold text-stone-800">
                         {card.review_stage}
                       </span>
-                      <span className="text-[11px] text-zinc-400">
+                      <span className="text-[11px] text-stone-600">
                         {CAUSE_LABELS[card.root_cause]}
                       </span>
                     </div>
@@ -459,26 +459,26 @@ export function ErrosClient({
                           router.refresh();
                         });
                       }}
-                      className="rounded p-1 text-zinc-500 hover:text-rose-400"
+                      className="rounded p-1 text-stone-500 hover:text-rose-700"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
 
-                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-800">
                     {card.discipline}
                   </p>
 
-                  <div className="rounded-lg bg-zinc-950/80 p-3 text-xs text-zinc-200 ring-1 ring-zinc-800/80">
-                    <span className="font-semibold text-rose-300">
+                  <div className="rounded-lg bg-[#F5F3EE] p-3 text-xs text-stone-800 ring-1 ring-stone-200">
+                    <span className="font-semibold text-rose-800">
                       Veneno / Gatilho:{" "}
                     </span>
                     {card.poison_assertion}
                   </div>
 
                   {revealed ? (
-                    <div className="rounded-lg bg-emerald-500/5 p-3 text-xs text-emerald-100 ring-1 ring-emerald-500/25">
-                      <span className="font-semibold text-emerald-400">
+                    <div className="rounded-lg bg-emerald-500/5 p-3 text-xs text-emerald-950 ring-1 ring-emerald-500/25">
+                      <span className="font-semibold text-emerald-700">
                         Regra de Ouro:{" "}
                       </span>
                       {card.golden_rule}
@@ -493,7 +493,7 @@ export function ErrosClient({
                           return next;
                         })
                       }
-                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 py-2.5 text-xs font-semibold text-sky-300 hover:border-sky-500/50 hover:bg-sky-500/5"
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-stone-300 py-2.5 text-xs font-semibold text-sky-800 hover:border-sky-500/50 hover:bg-sky-500/5"
                     >
                       <Eye className="h-3.5 w-3.5" />
                       <span>Tente responder em voz alta e clique para revelar</span>
@@ -501,11 +501,11 @@ export function ErrosClient({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-3 text-[11px]">
-                  <span className="inline-flex items-center gap-1 text-zinc-500">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-3 text-[11px]">
+                  <span className="inline-flex items-center gap-1 text-stone-500">
                     {card.review_stage === "ARCHIVED" ? (
                       <>
-                        <Archive className="h-3.5 w-3.5 text-emerald-400" />
+                        <Archive className="h-3.5 w-3.5 text-emerald-700" />
                         <span>Consolidado ({card.consecutive_hits} acertos)</span>
                       </>
                     ) : (
@@ -522,7 +522,7 @@ export function ErrosClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleReview(card.id, false)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-semibold text-rose-200 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-semibold text-rose-900 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>Errei (24h)</span>
@@ -531,7 +531,7 @@ export function ErrosClient({
                         type="button"
                         disabled={isPending}
                         onClick={() => handleReview(card.id, true)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-900 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
                       >
                         <CheckCircle2 className="h-3 w-3" />
                         <span>Acertei (Avançar)</span>

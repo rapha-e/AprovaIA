@@ -48,22 +48,22 @@ const BLOCK_LABELS: Record<
   A_ESPECIFICO: {
     short: "Bloco A",
     title: "Núcleo Específico",
-    accent: "text-sky-400 border-sky-500/40 bg-sky-500/10",
+    accent: "text-sky-700 border-sky-500/40 bg-sky-500/10",
   },
   B_BASICO_JURIDICO: {
     short: "Bloco B",
     title: "Básico & Jurídico",
-    accent: "text-indigo-400 border-indigo-500/40 bg-indigo-500/10",
+    accent: "text-indigo-700 border-indigo-500/40 bg-indigo-500/10",
   },
   C_REVISAO_ERROS: {
     short: "Bloco C",
     title: "Revisão 24h/7d/30d",
-    accent: "text-emerald-400 border-emerald-500/40 bg-emerald-500/10",
+    accent: "text-emerald-700 border-emerald-500/40 bg-emerald-500/10",
   },
   RESGATE: {
     short: "Resgate",
     title: "Modo Resgate Anti-Abandono",
-    accent: "text-amber-300 border-amber-500/40 bg-amber-500/10",
+    accent: "text-amber-800 border-amber-500/40 bg-amber-500/10",
   },
 };
 
@@ -204,19 +204,19 @@ export function TodayClient({
 
   if (!activePlan) {
     return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
-        <Flame className="mx-auto h-9 w-9 text-emerald-400" />
-        <h1 className="mt-3 text-xl font-bold text-zinc-100">
+      <div className="rounded-2xl border border-stone-200 bg-white shadow-xs p-8 text-center">
+        <Flame className="mx-auto h-9 w-9 text-emerald-700" />
+        <h1 className="mt-3 text-xl font-bold text-stone-900">
           Bem-vindo ao AprovaIA
         </h1>
-        <p className="mx-auto mt-1 max-w-md text-sm text-zinc-400">
+        <p className="mx-auto mt-1 max-w-md text-sm text-stone-600">
           Configure seu concurso alvo, banca organizadora e carga horária
           líquida 50/30/20 no Onboarding para destravar sua central de execução
           diária.
         </p>
         <Link
           href="/onboarding"
-          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"
         >
           <Sparkles className="h-4 w-4" />
           <span>Iniciar Onboarding Agora</span>
@@ -305,39 +305,39 @@ export function TodayClient({
   return (
     <div className="space-y-6">
       {/* Cabeçalho + Escudo Anti-Overengineering + Modo Resgate */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
               <Flame className="h-3.5 w-3.5" />
               {activePlan.title} · {activePlan.banca_name}
             </span>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${
                 sundayLocked
-                  ? "bg-zinc-900 text-zinc-300 ring-zinc-800"
-                  : "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25"
+                  ? "bg-[#F5F3EE] text-stone-700 ring-stone-200"
+                  : "bg-emerald-500/10 text-emerald-800 ring-emerald-500/25"
               }`}
             >
               {sundayLocked ? (
                 <>
-                  <Lock className="h-3 w-3 text-amber-400" />
+                  <Lock className="h-3 w-3 text-amber-700" />
                   <span>Escudo Ativo (Execução Seg–Sáb)</span>
                 </>
               ) : (
                 <>
-                  <Unlock className="h-3 w-3 text-emerald-400" />
+                  <Unlock className="h-3 w-3 text-emerald-700" />
                   <span>Domingo: Ajuste Semanal Liberado</span>
                 </>
               )}
             </span>
           </div>
-          <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-zinc-100">
+          <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-stone-900">
             Hoje — Execução Líquida
           </h1>
-          <p className="mt-0.5 text-xs text-zinc-400">
+          <p className="mt-0.5 text-xs text-stone-600">
             Meta do dia:{" "}
-            <strong className="text-zinc-200">
+            <strong className="text-stone-800">
               {totalMinutesDoneToday} / {dailyGoal} min
             </strong>{" "}
             ({progressPct}%) · Regra {activePlan.ratio_specific}/
@@ -350,8 +350,8 @@ export function TodayClient({
           onClick={handleToggleRescue}
           className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold ring-1 transition-colors ${
             rescueMode
-              ? "bg-amber-500 text-zinc-950 ring-amber-400"
-              : "bg-amber-500/10 text-amber-300 ring-amber-500/30 hover:bg-amber-500/20"
+              ? "bg-amber-600 text-white ring-amber-400"
+              : "bg-amber-500/10 text-amber-800 ring-amber-500/30 hover:bg-amber-500/20"
           }`}
         >
           <LifeBuoy className="h-4 w-4" />
@@ -365,7 +365,7 @@ export function TodayClient({
 
       {/* Barra de progresso da meta diária */}
       <div className="space-y-1.5">
-        <div className="h-2.5 overflow-hidden rounded-full bg-zinc-900 ring-1 ring-zinc-800">
+        <div className="h-2.5 overflow-hidden rounded-full bg-[#F5F3EE] ring-1 ring-stone-200">
           <div
             className={`h-full rounded-full transition-all ${
               rescueMode ? "bg-amber-400" : "bg-emerald-500"
@@ -374,7 +374,7 @@ export function TodayClient({
           />
         </div>
         {rescueMode && (
-          <p className="text-xs text-amber-300">
+          <p className="text-xs text-amber-800">
             Modo Resgate ativado: matéria nova suspensa hoje. Foque em zerar a
             fila vencida (24h/7d) abaixo + 15 questões rápidas. Zero acúmulo de
             dívida amanhã.
@@ -419,21 +419,21 @@ export function TodayClient({
                 className={`rounded-xl border p-4 text-left transition-all ${
                   isSelected
                     ? `${info.accent} ring-1 ring-inset`
-                    : "border-zinc-800 bg-zinc-900/40 hover:border-zinc-700"
+                    : "border-stone-200 bg-white shadow-xs hover:border-stone-300"
                 }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold uppercase tracking-wider">
                     {info.short} · {b.pct}%
                   </span>
-                  <span className="text-zinc-400">
+                  <span className="text-stone-600">
                     {done}/{b.planned}m
                   </span>
                 </div>
-                <p className="mt-1 text-sm font-semibold text-zinc-100">
+                <p className="mt-1 text-sm font-semibold text-stone-900">
                   {info.title}
                 </p>
-                <p className="mt-0.5 text-[11px] text-zinc-400">{b.desc}</p>
+                <p className="mt-0.5 text-[11px] text-stone-600">{b.desc}</p>
               </button>
             );
           })}
@@ -443,14 +443,14 @@ export function TodayClient({
       {/* Grade Principal: Timer à esquerda + Fila de Revisão & Caso Rápido à direita */}
       <div className="grid gap-6 lg:grid-cols-12">
         {/* TIMER LÍQUIDO */}
-        <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6 lg:col-span-7">
+        <section className="space-y-5 rounded-2xl border border-stone-200 bg-white shadow-xs p-6 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
                 {BLOCK_LABELS[selectedBlock].short} · Meta{" "}
                 {plannedMinutesForBlock} min
               </span>
-              <h2 className="text-base font-bold text-zinc-100">
+              <h2 className="text-base font-bold text-stone-900">
                 Cronômetro de Tempo Líquido
               </h2>
             </div>
@@ -460,7 +460,7 @@ export function TodayClient({
                   ? `/bateria?topicId=${effectiveTopicId}`
                   : "/bateria"
               }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-medium text-emerald-300 ring-1 ring-zinc-800 hover:bg-zinc-900"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-emerald-800 ring-1 ring-stone-200 hover:bg-[#F5F3EE]"
             >
               <Target className="h-3.5 w-3.5" />
               <span>Validar em Micro-Bateria</span>
@@ -471,13 +471,13 @@ export function TodayClient({
           {(selectedBlock === "A_ESPECIFICO" ||
             selectedBlock === "B_BASICO_JURIDICO") && (
             <div className="space-y-2">
-              <label className="text-xs font-medium text-zinc-400">
+              <label className="text-xs font-medium text-stone-600">
                 Tópico alvo (ordenado por Termômetro Vermelho e Prioridade Alta)
               </label>
               <select
                 value={effectiveTopicId}
                 onChange={(e) => setSelectedTopicId(e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
               >
                 {blockTopics.length === 0 ? (
                   <option value="">
@@ -494,11 +494,11 @@ export function TodayClient({
 
               {/* Aula Vinculada do Cursinho + Estudo Reverso */}
               {activeTopic && (
-                <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 text-xs">
+                <div className="rounded-xl border border-stone-200 bg-[#F5F3EE] p-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium text-zinc-300">
+                    <span className="font-medium text-stone-700">
                       Estudo Reverso:{" "}
-                      <strong className="text-emerald-300">
+                      <strong className="text-emerald-800">
                         {activeTopic.net_accuracy_pct >= 80
                           ? "≥80% — pule PDF extenso, faça questões!"
                           : activeTopic.net_accuracy_pct >= 65
@@ -509,16 +509,16 @@ export function TodayClient({
                   </div>
 
                   {linkedLessons.length > 0 ? (
-                    <div className="mt-2 space-y-1.5 border-t border-zinc-800/80 pt-2">
+                    <div className="mt-2 space-y-1.5 border-t border-stone-200 pt-2">
                       {linkedLessons.map((lesson) => (
                         <div
                           key={lesson.id}
                           className="flex items-center justify-between gap-2"
                         >
-                          <span className="flex items-center gap-1.5 text-zinc-300">
-                            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                          <span className="flex items-center gap-1.5 text-stone-700">
+                            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-700" />
                             <span>
-                              <strong className="text-sky-300">
+                              <strong className="text-sky-800">
                                 {lesson.provider_name}:
                               </strong>{" "}
                               {lesson.lesson_title}
@@ -529,7 +529,7 @@ export function TodayClient({
                               href={lesson.course_url}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25"
+                              className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-800 hover:bg-sky-500/25"
                             >
                               <span>Abrir</span>
                               <ExternalLink className="h-3 w-3" />
@@ -539,12 +539,12 @@ export function TodayClient({
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-1.5 text-[11px] text-zinc-500">
+                    <p className="mt-1.5 text-[11px] text-stone-500">
                       Nenhuma aula do cursinho vinculada a este tópico. Vincule
                       em{" "}
                       <Link
                         href="/edital"
-                        className="text-sky-400 hover:underline"
+                        className="text-sky-700 hover:underline"
                       >
                         /edital
                       </Link>
@@ -557,13 +557,13 @@ export function TodayClient({
           )}
 
           {/* Display do Relógio */}
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 py-7 text-center">
-            <p className="font-mono text-5xl font-bold tracking-tight text-zinc-100 md:text-6xl">
+          <div className="rounded-2xl border border-stone-200 bg-[#FAF9F6] py-7 text-center">
+            <p className="font-mono text-5xl font-bold tracking-tight text-stone-900 md:text-6xl">
               {formatClock(remainingSeconds)}
             </p>
-            <p className="mt-2 text-xs text-zinc-400">
+            <p className="mt-2 text-xs text-stone-600">
               Tempo líquido decorrido:{" "}
-              <strong className="text-emerald-300">
+              <strong className="text-emerald-800">
                 {formatClock(elapsedSeconds)}
               </strong>
             </p>
@@ -574,8 +574,8 @@ export function TodayClient({
                 onClick={() => setIsRunning((r) => !r)}
                 className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-semibold transition-colors ${
                   isRunning
-                    ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
-                    : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+                    ? "bg-amber-600 text-white hover:bg-amber-700"
+                    : "bg-emerald-700 text-white hover:bg-emerald-800"
                 }`}
               >
                 {isRunning ? (
@@ -597,7 +597,7 @@ export function TodayClient({
                   setIsRunning(false);
                   setElapsedSeconds(0);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-[#F5F3EE] px-3.5 py-2.5 text-xs font-medium text-stone-700 hover:bg-stone-200"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Zerar</span>
@@ -614,14 +614,14 @@ export function TodayClient({
               value={manualMinutesOverride}
               onChange={(e) => setManualMinutesOverride(e.target.value)}
               placeholder={`Minutos (auto: ${Math.max(1, Math.round(elapsedSeconds / 60))}m)`}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400"
             />
             <input
               type="text"
               value={sessionNotes}
               onChange={(e) => setSessionNotes(e.target.value)}
               placeholder="Nota curta da sessão (opcional)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 md:col-span-2"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 md:col-span-2"
             />
           </div>
 
@@ -629,8 +629,8 @@ export function TodayClient({
             <div
               className={`rounded-lg px-3 py-2 text-xs ${
                 sessionFeedback.type === "error"
-                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
-                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
+                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
               }`}
             >
               {sessionFeedback.text}
@@ -641,7 +641,7 @@ export function TodayClient({
             type="button"
             disabled={isPending}
             onClick={handleSaveSession}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
             <span>
@@ -653,25 +653,25 @@ export function TodayClient({
         {/* COLUNA DIREITA: FILA DE REVISÃO 24h/7d/30d + CASO RÁPIDO + LOG DO DIA */}
         <div className="space-y-5 lg:col-span-5">
           {/* Fila de Revisão Vencida */}
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+          <section className="rounded-2xl border border-stone-200 bg-white shadow-xs p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-4 w-4 text-rose-400" />
-                <h2 className="text-sm font-semibold text-zinc-100">
+                <AlertTriangle className="h-4 w-4 text-rose-700" />
+                <h2 className="text-sm font-semibold text-stone-900">
                   Fila de Revisão Hoje ({dueErrors.length})
                 </h2>
               </div>
               <Link
                 href="/erros"
-                className="text-xs font-medium text-emerald-400 hover:underline"
+                className="text-xs font-medium text-emerald-700 hover:underline"
               >
                 Abrir Caderno →
               </Link>
             </div>
 
             {dueErrors.length === 0 ? (
-              <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-emerald-500/5 p-3.5 text-xs text-emerald-200 ring-1 ring-emerald-500/20">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-emerald-500/5 p-3.5 text-xs text-emerald-900 ring-1 ring-emerald-500/20">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                 <span>
                   Nenhum card vencido agora! Quando errar ou deixar em branco na
                   Micro-Bateria, os cards aparecerão aqui.
@@ -684,39 +684,39 @@ export function TodayClient({
                   return (
                     <div
                       key={err.id}
-                      className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 text-xs"
+                      className="space-y-2.5 rounded-xl border border-stone-200 bg-[#F5F3EE] p-3.5 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-zinc-200">
+                        <span className="font-semibold text-stone-800">
                           {err.discipline}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                               err.outcome_type === "ERREI_COM_PENALIDADE"
-                                ? "bg-rose-500/20 text-rose-300"
-                                : "bg-amber-500/20 text-amber-300"
+                                ? "bg-rose-500/20 text-rose-800"
+                                : "bg-amber-500/20 text-amber-800"
                             }`}
                           >
                             {err.outcome_type === "ERREI_COM_PENALIDADE"
                               ? "ERREI -1"
                               : "BRANCO 0"}
                           </span>
-                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
+                          <span className="rounded bg-stone-200 px-1.5 py-0.5 text-[10px] text-stone-700">
                             {err.review_stage}
                           </span>
                         </div>
                       </div>
 
-                      <p className="text-zinc-300">
-                        <strong className="text-rose-300">Veneno:</strong>{" "}
+                      <p className="text-stone-700">
+                        <strong className="text-rose-800">Veneno:</strong>{" "}
                         {err.poison_assertion}
                       </p>
 
                       {revealed ? (
-                        <div className="space-y-2.5 border-t border-zinc-800 pt-2">
-                          <p className="text-emerald-200">
-                            <strong className="text-emerald-400">
+                        <div className="space-y-2.5 border-t border-stone-200 pt-2">
+                          <p className="text-emerald-900">
+                            <strong className="text-emerald-700">
                               Regra de Ouro:
                             </strong>{" "}
                             {err.golden_rule}
@@ -731,7 +731,7 @@ export function TodayClient({
                                   router.refresh();
                                 });
                               }}
-                              className="rounded-lg bg-emerald-500/20 py-1.5 font-semibold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+                              className="rounded-lg bg-emerald-500/20 py-1.5 font-semibold text-emerald-800 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
                             >
                               Acertei (Avançar)
                             </button>
@@ -744,7 +744,7 @@ export function TodayClient({
                                   router.refresh();
                                 });
                               }}
-                              className="rounded-lg bg-rose-500/20 py-1.5 font-semibold text-rose-300 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
+                              className="rounded-lg bg-rose-500/20 py-1.5 font-semibold text-rose-800 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
                             >
                               Errei (Reset 24h)
                             </button>
@@ -760,7 +760,7 @@ export function TodayClient({
                               return next;
                             })
                           }
-                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-400 hover:underline"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-700 hover:underline"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>Revelar Regra de Ouro</span>
@@ -775,7 +775,7 @@ export function TodayClient({
 
           {/* Caso Rápido do Dia [PONTE INTERDISCIPLINAR] */}
           <section className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5">
-            <div className="flex items-center gap-2 text-amber-300">
+            <div className="flex items-center gap-2 text-amber-800">
               <GitBranch className="h-4 w-4" />
               <h2 className="text-sm font-semibold">
                 Caso Rápido · Ponte Interdisciplinar
@@ -783,33 +783,33 @@ export function TodayClient({
             </div>
             {bridgeTopic ? (
               <div className="mt-2 space-y-2 text-xs">
-                <p className="font-semibold text-zinc-100">
+                <p className="font-semibold text-stone-900">
                   {bridgeTopic.discipline} — {bridgeTopic.topic}
                 </p>
-                <p className="text-zinc-400">
+                <p className="text-stone-600">
                   Tema híbrido de alta pontuação. Treine 2 itens interdisciplinares
                   ou um estudo de caso de 30 linhas.
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   <Link
                     href={`/bateria?topicId=${bridgeTopic.id}`}
-                    className="rounded-lg bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-200 ring-1 ring-amber-500/30 hover:bg-amber-500/30"
+                    className="rounded-lg bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-900 ring-1 ring-amber-500/30 hover:bg-amber-500/30"
                   >
                     Micro-Bateria Híbrida
                   </Link>
                   <Link
                     href={`/discursiva?topicId=${bridgeTopic.id}`}
-                    className="rounded-lg bg-zinc-900 px-3 py-1.5 font-medium text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+                    className="rounded-lg bg-[#F5F3EE] px-3 py-1.5 font-medium text-stone-800 ring-1 ring-stone-200 hover:bg-stone-200"
                   >
                     Arena Discursiva (30 linhas)
                   </Link>
                 </div>
               </div>
             ) : (
-              <p className="mt-2 text-xs text-zinc-400">
+              <p className="mt-2 text-xs text-stone-600">
                 Marque tópicos híbridos com{" "}
                 <strong>[PONTE INTERDISCIPLINAR]</strong> em{" "}
-                <Link href="/edital" className="text-amber-300 hover:underline">
+                <Link href="/edital" className="text-amber-800 hover:underline">
                   /edital
                 </Link>{" "}
                 para treinar cenários práticos aqui.
@@ -818,15 +818,15 @@ export function TodayClient({
           </section>
 
           {/* Sessões Registradas Hoje */}
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+          <section className="rounded-2xl border border-stone-200 bg-white shadow-xs p-5">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-zinc-400" />
-              <h2 className="text-sm font-semibold text-zinc-100">
+              <Clock className="h-4 w-4 text-stone-600" />
+              <h2 className="text-sm font-semibold text-stone-900">
                 Sessões Registradas Hoje ({todaySessions.length})
               </h2>
             </div>
             {todaySessions.length === 0 ? (
-              <p className="mt-2 text-xs text-zinc-500">
+              <p className="mt-2 text-xs text-stone-500">
                 Nenhuma sessão salva hoje ainda. Inicie o timer para registrar
                 suas horas líquidas.
               </p>
@@ -835,17 +835,17 @@ export function TodayClient({
                 {todaySessions.map((s) => (
                   <li
                     key={s.id}
-                    className="flex items-center justify-between rounded-lg bg-zinc-950/70 px-3 py-2 ring-1 ring-zinc-800/80"
+                    className="flex items-center justify-between rounded-lg bg-[#F5F3EE] px-3 py-2 ring-1 ring-stone-200"
                   >
                     <div>
-                      <span className="font-semibold text-zinc-200">
+                      <span className="font-semibold text-stone-800">
                         {BLOCK_LABELS[s.block_code].short}
                       </span>
                       {s.notes && (
-                        <p className="text-[11px] text-zinc-500">{s.notes}</p>
+                        <p className="text-[11px] text-stone-500">{s.notes}</p>
                       )}
                     </div>
-                    <span className="font-mono font-bold text-emerald-300">
+                    <span className="font-mono font-bold text-emerald-800">
                       +{s.actual_minutes} min
                     </span>
                   </li>

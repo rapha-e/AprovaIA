@@ -1,5 +1,14 @@
 import type { Metadata } from "next";
+import { DM_Sans } from "next/font/google";
 import "./globals.css";
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-dm-sans",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "AprovaIA — Mentoria Adaptativa para Concursos",
@@ -13,8 +22,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className="dark">
-      <body className="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+    <html lang="pt-BR" className={dmSans.variable}>
+      <body className="min-h-screen bg-[#FAF9F6] font-sans text-stone-900 antialiased selection:bg-emerald-200/70 selection:text-emerald-950">
         {children}
       </body>
     </html>

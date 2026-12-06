@@ -2,6 +2,8 @@ import { AppShell } from "@/components/app-shell";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProtectedAppLayout({
   children,
 }: {

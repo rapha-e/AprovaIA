@@ -272,19 +272,19 @@ export function OnboardingWizard({
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
             <Compass className="h-3.5 w-3.5" />
             Onboarding Agnóstico ·{" "}
             {aiMode === "manual_google_ai_pro"
               ? "Google AI Pro (Custo Zero API)"
               : "Gemini API"}
           </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
             Configurar Plano de Concurso
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-stone-600">
             Defina qualquer concurso, banca e carga horária, verticalize o
             edital e vincule suas aulas do cursinho.
           </p>
@@ -293,7 +293,7 @@ export function OnboardingWizard({
         <button
           type="button"
           onClick={handleNewBlankPlan}
-          className="rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 transition-colors hover:bg-zinc-800"
+          className="rounded-lg border border-stone-300 bg-[#F5F3EE] px-3.5 py-2 text-xs font-medium text-stone-800 transition-colors hover:bg-stone-200"
         >
           + Criar Novo Concurso
         </button>
@@ -301,8 +301,8 @@ export function OnboardingWizard({
 
       {/* Seletor de planos existentes (multi-concurso) */}
       {allPlans.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/30 p-3 text-xs">
-          <span className="font-medium text-zinc-400">Seus planos:</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white shadow-xs p-3 text-xs">
+          <span className="font-medium text-stone-600">Seus planos:</span>
           {allPlans.map((p) => (
             <button
               key={p.id}
@@ -325,8 +325,8 @@ export function OnboardingWizard({
               }}
               className={`rounded-full px-3 py-1 font-medium transition-colors ${
                 activePlan?.id === p.id
-                  ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/40"
-                  : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                  ? "bg-emerald-500/20 text-emerald-800 ring-1 ring-emerald-500/40"
+                  : "bg-[#F5F3EE] text-stone-600 hover:text-stone-800"
               }`}
             >
               {p.title} ({p.banca_name})
@@ -353,10 +353,10 @@ export function OnboardingWizard({
               onClick={() => setStep(item.num)}
               className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition-colors ${
                 isCurrent
-                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-200"
+                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-900"
                   : isDone
-                    ? "border-zinc-800 bg-zinc-900/60 text-zinc-200"
-                    : "border-zinc-800/70 bg-zinc-950 text-zinc-500 hover:text-zinc-300"
+                    ? "border-stone-200 bg-white shadow-xs text-stone-800"
+                    : "border-stone-200 bg-[#FAF9F6] text-stone-500 hover:text-stone-700"
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -370,11 +370,11 @@ export function OnboardingWizard({
       {step === 1 && (
         <form
           onSubmit={handleSavePlan}
-          className="space-y-6 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6"
+          className="space-y-6 rounded-2xl border border-stone-200 bg-white shadow-xs p-6"
         >
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-1.5 md:col-span-2">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-stone-700">
                 Concurso / Cargo Alvo
               </label>
               <input
@@ -383,12 +383,12 @@ export function OnboardingWizard({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex.: Perito Criminal - Informática (PF / PCDF) ou Auditor Fiscal..."
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-stone-700">
                 Banca Organizadora
               </label>
               <input
@@ -397,7 +397,7 @@ export function OnboardingWizard({
                 value={bancaName}
                 onChange={(e) => setBancaName(e.target.value)}
                 placeholder="Ex.: Cebraspe, FGV, FCC..."
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2.5 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none"
               />
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {BANCA_PRESETS.map((preset) => (
@@ -408,7 +408,7 @@ export function OnboardingWizard({
                       setBancaName(preset.banca);
                       setPenaltyFactor(preset.penalty);
                     }}
-                    className="rounded-md bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400 ring-1 ring-zinc-800 hover:text-zinc-100"
+                    className="rounded-md bg-[#F5F3EE] px-2 py-1 text-[11px] text-stone-600 ring-1 ring-stone-200 hover:text-stone-900"
                   >
                     {preset.name}
                   </button>
@@ -417,7 +417,7 @@ export function OnboardingWizard({
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-stone-700">
                 Fator de Penalidade por Erro (Ex.: 1.00 = Cebraspe)
               </label>
               <input
@@ -427,17 +427,17 @@ export function OnboardingWizard({
                 max="2"
                 value={penaltyFactor}
                 onChange={(e) => setPenaltyFactor(Number(e.target.value))}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2.5 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none"
               />
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-stone-500">
                 `1.00` = 1 errada anula 1 certa. `0.00` = sem desconto negativo.
               </p>
             </div>
           </div>
 
-          <div className="grid gap-4 border-t border-zinc-800 pt-5 md:grid-cols-3">
+          <div className="grid gap-4 border-t border-stone-200 pt-5 md:grid-cols-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-stone-700">
                 Meta Diária Líquida (minutos)
               </label>
               <input
@@ -447,16 +447,16 @@ export function OnboardingWizard({
                 step="15"
                 value={dailyMinutes}
                 onChange={(e) => setDailyMinutes(Number(e.target.value))}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none"
               />
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-stone-500">
                 Equivale a {(dailyMinutes / 60).toFixed(1)}h/dia (
                 {((dailyMinutes * 7) / 60).toFixed(1)}h/semana)
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-zinc-300">
+              <label className="text-xs font-medium text-stone-700">
                 Modo Resgate (minutos)
               </label>
               <input
@@ -466,9 +466,9 @@ export function OnboardingWizard({
                 step="5"
                 value={rescueMinutes}
                 onChange={(e) => setRescueMinutes(Number(e.target.value))}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none"
               />
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-stone-500">
                 Teto anti-abandono para dias corridos.
               </p>
             </div>
@@ -479,22 +479,22 @@ export function OnboardingWizard({
                 type="checkbox"
                 checked={lockSunday}
                 onChange={(e) => setLockSunday(e.target.checked)}
-                className="h-4 w-4 rounded border-zinc-700 bg-zinc-950 accent-emerald-500"
+                className="h-4 w-4 rounded border-stone-300 bg-[#FAF9F6] accent-emerald-500"
               />
-              <label htmlFor="lockSunday" className="text-xs text-zinc-300">
+              <label htmlFor="lockSunday" className="text-xs text-stone-700">
                 Ativar Escudo Anti-Overengineering (travar grade até domingo)
               </label>
             </div>
           </div>
 
           {/* Distribuição 50/30/20 */}
-          <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-4">
+          <div className="rounded-xl border border-stone-200 bg-[#F5F3EE] p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold text-zinc-200">
+              <p className="text-xs font-semibold text-stone-800">
                 Distribuição dos Blocos (Soma atual: {ratiosSum}%)
               </p>
               {ratiosSum !== 100 && (
-                <span className="text-xs font-medium text-rose-400">
+                <span className="text-xs font-medium text-rose-700">
                   A soma precisa ser 100%
                 </span>
               )}
@@ -502,7 +502,7 @@ export function OnboardingWizard({
 
             <div className="mt-3 grid gap-3 md:grid-cols-3">
               <div className="space-y-1">
-                <label className="text-[11px] text-sky-300">
+                <label className="text-[11px] text-sky-800">
                   Bloco A · Específico ({blocks.blockA} min)
                 </label>
                 <input
@@ -511,11 +511,11 @@ export function OnboardingWizard({
                   max="80"
                   value={ratioSpecific}
                   onChange={(e) => setRatioSpecific(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#F5F3EE] px-2.5 py-1.5 text-sm text-stone-900"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] text-indigo-300">
+                <label className="text-[11px] text-indigo-800">
                   Bloco B · Básico/Jurídico ({blocks.blockB} min)
                 </label>
                 <input
@@ -524,11 +524,11 @@ export function OnboardingWizard({
                   max="80"
                   value={ratioBasic}
                   onChange={(e) => setRatioBasic(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#F5F3EE] px-2.5 py-1.5 text-sm text-stone-900"
                 />
               </div>
               <div className="space-y-1">
-                <label className="text-[11px] text-emerald-300">
+                <label className="text-[11px] text-emerald-800">
                   Bloco C · Revisão & Erros ({blocks.blockC} min)
                 </label>
                 <input
@@ -537,7 +537,7 @@ export function OnboardingWizard({
                   max="60"
                   value={ratioReview}
                   onChange={(e) => setRatioReview(Number(e.target.value))}
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-sm text-zinc-100"
+                  className="w-full rounded-lg border border-stone-200 bg-[#F5F3EE] px-2.5 py-1.5 text-sm text-stone-900"
                 />
               </div>
             </div>
@@ -547,8 +547,8 @@ export function OnboardingWizard({
             <div
               className={`rounded-lg px-3 py-2 text-xs ${
                 planFeedback.type === "error"
-                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
-                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
+                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
               }`}
             >
               {planFeedback.text}
@@ -559,7 +559,7 @@ export function OnboardingWizard({
             <button
               type="submit"
               disabled={isPending || ratiosSum !== 100}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 disabled:opacity-50"
             >
               <span>
                 {isPending ? "Salvando..." : "Salvar Plano e Ir para o Edital"}
@@ -572,13 +572,13 @@ export function OnboardingWizard({
 
       {/* ETAPA 2 — EDITAL VERTICALIZADO */}
       {step === 2 && (
-        <div className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6">
+        <div className="space-y-5 rounded-2xl border border-stone-200 bg-white shadow-xs p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-zinc-100">
+              <h2 className="text-base font-semibold text-stone-900">
                 Verticalizar Edital ({activePlan?.title ?? "Salve a Etapa 1"})
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-stone-600">
                 Cole o conteúdo programático do edital. No modo Google AI Pro,
                 geramos o prompt pronto para custo zero de API.
               </p>
@@ -586,7 +586,7 @@ export function OnboardingWizard({
             <button
               type="button"
               onClick={() => setStep(3)}
-              className="text-xs font-medium text-zinc-400 hover:text-zinc-200"
+              className="text-xs font-medium text-stone-600 hover:text-stone-800"
             >
               Pular para Etapa 3 →
             </button>
@@ -597,7 +597,7 @@ export function OnboardingWizard({
             value={rawSyllabus}
             onChange={(e) => setRawSyllabus(e.target.value)}
             placeholder="Cole aqui os tópicos do edital (Conhecimentos Básicos e Específicos)..."
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
           />
 
           <div className="flex flex-wrap gap-3">
@@ -605,7 +605,7 @@ export function OnboardingWizard({
               type="button"
               disabled={syllabusLoading || !activePlan}
               onClick={() => handleProcessSyllabus(false)}
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" />
               <span>
@@ -621,13 +621,13 @@ export function OnboardingWizard({
           {syllabusPrompt && (
             <div className="space-y-2 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-sky-300">
+                <span className="text-xs font-semibold text-sky-800">
                   1. Copie e cole este prompt no seu Google AI Pro
                 </span>
                 <button
                   type="button"
                   onClick={() => copyText("syllabus", syllabusPrompt)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/30"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-900 hover:bg-sky-500/30"
                 >
                   {copiedId === "syllabus" ? (
                     <>
@@ -642,15 +642,15 @@ export function OnboardingWizard({
                   )}
                 </button>
               </div>
-              <pre className="max-h-48 overflow-auto rounded-lg bg-zinc-950 p-3 text-[11px] text-zinc-300">
+              <pre className="max-h-48 overflow-auto rounded-lg bg-[#FAF9F6] p-3 text-[11px] text-stone-700">
                 {syllabusPrompt}
               </pre>
             </div>
           )}
 
           {/* Importação JSON */}
-          <div className="space-y-2 border-t border-zinc-800 pt-4">
-            <label className="text-xs font-semibold text-zinc-200">
+          <div className="space-y-2 border-t border-stone-200 pt-4">
+            <label className="text-xs font-semibold text-stone-800">
               2. Cole aqui o JSON retornado pelo Google AI Pro para importar no
               Supabase
             </label>
@@ -659,14 +659,14 @@ export function OnboardingWizard({
               value={syllabusJson}
               onChange={(e) => setSyllabusJson(e.target.value)}
               placeholder='{"topics": [{"area": "ESPECIFICO", "discipline": "...", "topic": "...", "priority": "ALTA", "is_cross_domain_bridge": true}]}'
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 font-mono text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 disabled={syllabusLoading || !syllabusJson.trim() || !activePlan}
                 onClick={() => handleProcessSyllabus(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
               >
                 <Layers className="h-4 w-4" />
                 <span>Validar Zod e Importar Tópicos</span>
@@ -675,7 +675,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800 hover:underline"
               >
                 <span>Avançar para Vínculo do Cursinho</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -687,10 +687,10 @@ export function OnboardingWizard({
             <div
               className={`rounded-lg px-3 py-2 text-xs ${
                 syllabusStatus.type === "error"
-                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
+                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
                   : syllabusStatus.type === "success"
-                    ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                    : "border border-sky-500/30 bg-sky-500/10 text-sky-200"
+                    ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
+                    : "border border-sky-500/30 bg-sky-500/10 text-sky-900"
               }`}
             >
               {syllabusStatus.text}
@@ -701,13 +701,13 @@ export function OnboardingWizard({
 
       {/* ETAPA 3 — VÍNCULO CURSINHO (GRAN CURSOS) */}
       {step === 3 && (
-        <div className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6">
+        <div className="space-y-5 rounded-2xl border border-stone-200 bg-white shadow-xs p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-zinc-100">
+              <h2 className="text-base font-semibold text-stone-900">
                 Vincular Grade do Cursinho (Ex.: Gran Cursos)
               </h2>
-              <p className="text-xs text-zinc-400">
+              <p className="text-xs text-stone-600">
                 Cole a lista de aulas/PDFs do seu curso. O sistema faz o De-Para
                 com o edital verticalizado sem risco de bloqueio anti-bot.
               </p>
@@ -715,7 +715,7 @@ export function OnboardingWizard({
             <button
               type="button"
               onClick={() => setStep(4)}
-              className="text-xs font-medium text-zinc-400 hover:text-zinc-200"
+              className="text-xs font-medium text-stone-600 hover:text-stone-800"
             >
               Pular para Conclusão →
             </button>
@@ -727,21 +727,21 @@ export function OnboardingWizard({
               value={providerName}
               onChange={(e) => setProviderName(e.target.value)}
               placeholder="Cursinho (Ex.: Gran Cursos)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
             <input
               type="text"
               value={courseTitle}
               onChange={(e) => setCourseTitle(e.target.value)}
               placeholder="Nome do pacote/curso"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
             <input
               type="url"
               value={baseCourseUrl}
               onChange={(e) => setBaseCourseUrl(e.target.value)}
               placeholder="URL base da sala de aula (opcional)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
           </div>
 
@@ -750,14 +750,14 @@ export function OnboardingWizard({
             value={rawLessons}
             onChange={(e) => setRawLessons(e.target.value)}
             placeholder="Cole aqui o índice de aulas/PDFs do Gran Cursos (ex.: Aula 01 - Cadeia de Custódia Digital - Prof. X...)"
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
           />
 
           <button
             type="button"
             disabled={courseLoading || !activePlan}
             onClick={() => handleProcessCourse(false)}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
           >
             <GraduationCap className="h-4 w-4" />
             <span>
@@ -772,13 +772,13 @@ export function OnboardingWizard({
           {coursePrompt && (
             <div className="space-y-2 rounded-xl border border-sky-500/30 bg-sky-500/5 p-4">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-sky-300">
+                <span className="text-xs font-semibold text-sky-800">
                   1. Copie e cole este prompt no Google AI Pro
                 </span>
                 <button
                   type="button"
                   onClick={() => copyText("course", coursePrompt)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-200 hover:bg-sky-500/30"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/20 px-2.5 py-1 text-xs font-medium text-sky-900 hover:bg-sky-500/30"
                 >
                   {copiedId === "course" ? (
                     <>
@@ -793,14 +793,14 @@ export function OnboardingWizard({
                   )}
                 </button>
               </div>
-              <pre className="max-h-48 overflow-auto rounded-lg bg-zinc-950 p-3 text-[11px] text-zinc-300">
+              <pre className="max-h-48 overflow-auto rounded-lg bg-[#FAF9F6] p-3 text-[11px] text-stone-700">
                 {coursePrompt}
               </pre>
             </div>
           )}
 
-          <div className="space-y-2 border-t border-zinc-800 pt-4">
-            <label className="text-xs font-semibold text-zinc-200">
+          <div className="space-y-2 border-t border-stone-200 pt-4">
+            <label className="text-xs font-semibold text-stone-800">
               2. Cole o JSON de mapeamento para vincular as aulas no Supabase
             </label>
             <textarea
@@ -808,14 +808,14 @@ export function OnboardingWizard({
               value={courseJson}
               onChange={(e) => setCourseJson(e.target.value)}
               placeholder='{"mappings": [{"discipline": "...", "topic_hint": "...", "lesson_title": "Aula 01...", "material_type": "PDF_E_VIDEO"}]}'
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 font-mono text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 disabled={courseLoading || !courseJson.trim() || !activePlan}
                 onClick={() => handleProcessCourse(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-zinc-100 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
               >
                 <span>Validar Zod e Vincular Aulas</span>
               </button>
@@ -823,7 +823,7 @@ export function OnboardingWizard({
               <button
                 type="button"
                 onClick={() => setStep(4)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800 hover:underline"
               >
                 <span>Concluir Onboarding</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -835,10 +835,10 @@ export function OnboardingWizard({
             <div
               className={`rounded-lg px-3 py-2 text-xs ${
                 courseStatus.type === "error"
-                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
+                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-900"
                   : courseStatus.type === "success"
-                    ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                    : "border border-sky-500/30 bg-sky-500/10 text-sky-200"
+                    ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-900"
+                    : "border border-sky-500/30 bg-sky-500/10 text-sky-900"
               }`}
             >
               {courseStatus.text}
@@ -851,12 +851,12 @@ export function OnboardingWizard({
       {step === 4 && (
         <div className="space-y-5 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" />
+            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-700" />
             <div>
-              <h2 className="text-lg font-bold text-zinc-100">
+              <h2 className="text-lg font-bold text-stone-900">
                 Base do Plano Configurada!
               </h2>
-              <p className="mt-1 text-sm text-zinc-300">
+              <p className="mt-1 text-sm text-stone-700">
                 Plano ativo:{" "}
                 <strong>{activePlan?.title ?? "Nenhum plano salvo"}</strong> (
                 {activePlan?.banca_name ?? "-"} ·{" "}
@@ -868,14 +868,14 @@ export function OnboardingWizard({
           <div className="flex flex-wrap gap-3">
             <Link
               href="/edital"
-              className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+              className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"
             >
               <BookOpen className="h-4 w-4" />
               <span>Abrir Edital Verticalizado</span>
             </Link>
             <Link
               href="/corpus"
-              className="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-800"
+              className="inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-[#F5F3EE] px-4 py-2.5 text-xs font-semibold text-stone-900 hover:bg-stone-200"
             >
               <span>Ir para Corpus & DNA da Banca</span>
               <ArrowRight className="h-4 w-4" />

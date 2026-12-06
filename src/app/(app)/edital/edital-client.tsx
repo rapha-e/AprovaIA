@@ -40,26 +40,26 @@ const THERMO_STYLES: Record<
 > = {
   VERDE: {
     label: "Verde (≥80%)",
-    badge: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30",
+    badge: "bg-emerald-500/15 text-emerald-800 ring-emerald-500/30",
   },
   AMARELO: {
     label: "Amarelo (60–79%)",
-    badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30",
+    badge: "bg-amber-500/15 text-amber-800 ring-amber-500/30",
   },
   VERMELHO: {
     label: "Vermelho (<60%)",
-    badge: "bg-rose-500/15 text-rose-300 ring-rose-500/30",
+    badge: "bg-rose-500/15 text-rose-800 ring-rose-500/30",
   },
   NEUTRO: {
     label: "Sem Bateria",
-    badge: "bg-zinc-800/80 text-zinc-400 ring-zinc-700",
+    badge: "bg-stone-200/80 text-stone-600 ring-stone-300",
   },
 };
 
 const PRIORITY_STYLES: Record<PriorityLevel, string> = {
-  ALTA: "bg-rose-500/10 text-rose-300 ring-rose-500/25",
-  MEDIA: "bg-sky-500/10 text-sky-300 ring-sky-500/25",
-  BAIXA: "bg-zinc-800 text-zinc-400 ring-zinc-700",
+  ALTA: "bg-rose-500/10 text-rose-800 ring-rose-500/25",
+  MEDIA: "bg-sky-500/10 text-sky-800 ring-sky-500/25",
+  BAIXA: "bg-stone-200 text-stone-600 ring-stone-300",
 };
 
 function getReverseStudyHint(topic: SyllabusTopic): string {
@@ -164,18 +164,18 @@ export function EditalClient({
 
   if (!activePlan) {
     return (
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
-        <BookOpen className="mx-auto h-8 w-8 text-emerald-400" />
-        <h1 className="mt-3 text-lg font-bold text-zinc-100">
+      <div className="rounded-2xl border border-stone-200 bg-white shadow-xs p-8 text-center">
+        <BookOpen className="mx-auto h-8 w-8 text-emerald-700" />
+        <h1 className="mt-3 text-lg font-bold text-stone-900">
           Nenhum plano de concurso ativo
         </h1>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="mt-1 text-sm text-stone-600">
           Configure seu concurso, banca e importe seu edital no Onboarding para
           começar.
         </p>
         <Link
           href="/onboarding"
-          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800"
         >
           <Sparkles className="h-4 w-4" />
           <span>Ir para o Onboarding</span>
@@ -243,16 +243,16 @@ export function EditalClient({
   return (
     <div className="space-y-6">
       {/* Cabeçalho */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-stone-200 pb-5">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-500/25">
             <BookOpen className="h-3.5 w-3.5" />
             {activePlan.title} · {activePlan.banca_name}
           </span>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-stone-900">
             Edital Verticalizado & Aulas Vinculadas
           </h1>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1 text-sm text-stone-600">
             Controle de cobertura, termômetro semafórico, estudo reverso
             (80%/65%) e atalho direto para suas aulas do cursinho.
           </p>
@@ -261,14 +261,14 @@ export function EditalClient({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/onboarding"
-            className="rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+            className="rounded-lg border border-stone-200 bg-[#F5F3EE] px-3.5 py-2 text-xs font-medium text-stone-800 hover:bg-stone-200"
           >
             Importar via IA / JSON
           </Link>
           <button
             type="button"
             onClick={() => setShowAddTopic((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
           >
             <Plus className="h-4 w-4" />
             <span>Novo Tópico</span>
@@ -278,38 +278,38 @@ export function EditalClient({
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-stone-600">
             Total de Tópicos
           </p>
-          <p className="mt-1 text-2xl font-bold text-zinc-100">{stats.total}</p>
+          <p className="mt-1 text-2xl font-bold text-stone-900">{stats.total}</p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-emerald-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-emerald-700">
             Validados / Verde
           </p>
-          <p className="mt-1 text-2xl font-bold text-emerald-300">
+          <p className="mt-1 text-2xl font-bold text-emerald-800">
             {stats.validated}
           </p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-amber-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-amber-700">
             Ponte Interdisciplinar
           </p>
-          <p className="mt-1 text-2xl font-bold text-amber-300">
+          <p className="mt-1 text-2xl font-bold text-amber-800">
             {stats.bridges}
           </p>
         </div>
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
-          <p className="text-[11px] uppercase tracking-wider text-sky-400">
+        <div className="rounded-xl border border-stone-200 bg-white shadow-xs p-4">
+          <p className="text-[11px] uppercase tracking-wider text-sky-700">
             Aulas Vinculadas
           </p>
-          <p className="mt-1 text-2xl font-bold text-sky-300">{stats.linked}</p>
+          <p className="mt-1 text-2xl font-bold text-sky-800">{stats.linked}</p>
         </div>
       </div>
 
       {feedback && (
-        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+        <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-900">
           {feedback}
         </div>
       )}
@@ -318,16 +318,16 @@ export function EditalClient({
       {showAddTopic && (
         <form
           onSubmit={handleAddTopic}
-          className="space-y-4 rounded-xl border border-emerald-500/30 bg-zinc-900/60 p-5"
+          className="space-y-4 rounded-xl border border-emerald-500/30 bg-white shadow-xs p-5"
         >
-          <h2 className="text-sm font-semibold text-zinc-100">
+          <h2 className="text-sm font-semibold text-stone-900">
             Adicionar Tópico Manualmente
           </h2>
           <div className="grid gap-3 md:grid-cols-3">
             <select
               value={newArea}
               onChange={(e) => setNewArea(e.target.value as SyllabusArea)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             >
               <option value="ESPECIFICO">Bloco A · Específico</option>
               <option value="BASICO_JURIDICO">Bloco B · Básico/Jurídico</option>
@@ -338,12 +338,12 @@ export function EditalClient({
               value={newDiscipline}
               onChange={(e) => setNewDiscipline(e.target.value)}
               placeholder="Disciplina (ex.: Computação Forense)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
             <select
               value={newPriority}
               onChange={(e) => setNewPriority(e.target.value as PriorityLevel)}
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             >
               <option value="ALTA">Prioridade Alta (80/20)</option>
               <option value="MEDIA">Prioridade Média</option>
@@ -357,18 +357,18 @@ export function EditalClient({
               value={newTopic}
               onChange={(e) => setNewTopic(e.target.value)}
               placeholder="Tópico principal do edital"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
             <input
               type="text"
               value={newSubtopic}
               onChange={(e) => setNewSubtopic(e.target.value)}
               placeholder="Subtópicos / Normas / Artigos (opcional)"
-              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-xs text-amber-200">
+            <label className="flex items-center gap-2 text-xs text-amber-900">
               <input
                 type="checkbox"
                 checked={newBridge}
@@ -381,14 +381,14 @@ export function EditalClient({
               <button
                 type="button"
                 onClick={() => setShowAddTopic(false)}
-                className="rounded-lg px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200"
+                className="rounded-lg px-3 py-1.5 text-xs text-stone-600 hover:text-stone-800"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={isPending}
-                className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+                className="rounded-lg bg-emerald-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
               >
                 Salvar Tópico
               </button>
@@ -398,26 +398,26 @@ export function EditalClient({
       )}
 
       {/* Barra de Filtros */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white shadow-xs p-3">
         <div className="relative min-w-[200px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-stone-500" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar disciplina, tópico ou norma..."
-            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 py-2 pl-8 pr-3 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none"
+            className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] py-2 pl-8 pr-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
           />
         </div>
 
         <div className="flex items-center gap-1.5">
-          <Filter className="h-3.5 w-3.5 text-zinc-500" />
+          <Filter className="h-3.5 w-3.5 text-stone-500" />
           <select
             value={areaFilter}
             onChange={(e) =>
               setAreaFilter(e.target.value as "ALL" | SyllabusArea)
             }
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-200"
+            className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-2.5 py-2 text-xs text-stone-800"
           >
             <option value="ALL">Todas as Áreas</option>
             <option value="ESPECIFICO">Bloco A · Específico</option>
@@ -429,7 +429,7 @@ export function EditalClient({
             onChange={(e) =>
               setThermoFilter(e.target.value as "ALL" | ThermometerStatus)
             }
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-2 text-xs text-zinc-200"
+            className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-2.5 py-2 text-xs text-stone-800"
           >
             <option value="ALL">Todos os Termômetros</option>
             <option value="VERMELHO">Vermelho (&lt;60%)</option>
@@ -444,8 +444,8 @@ export function EditalClient({
           onClick={() => setBridgeOnly((v) => !v)}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium ring-1 transition-colors ${
             bridgeOnly
-              ? "bg-amber-500/20 text-amber-200 ring-amber-500/40"
-              : "bg-zinc-950 text-zinc-400 ring-zinc-800 hover:text-zinc-200"
+              ? "bg-amber-500/20 text-amber-900 ring-amber-500/40"
+              : "bg-[#FAF9F6] text-stone-600 ring-stone-200 hover:text-stone-800"
           }`}
         >
           <GitBranch className="h-3.5 w-3.5" />
@@ -455,9 +455,9 @@ export function EditalClient({
 
       {/* Lista Verticalizada por Disciplina */}
       {groupedByDiscipline.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
+        <div className="rounded-xl border border-dashed border-stone-200 p-10 text-center text-sm text-stone-500">
           Nenhum tópico encontrado. Importe seu edital no{" "}
-          <Link href="/onboarding" className="text-emerald-400 hover:underline">
+          <Link href="/onboarding" className="text-emerald-700 hover:underline">
             Onboarding
           </Link>{" "}
           ou clique em <strong>+ Novo Tópico</strong>.
@@ -467,19 +467,19 @@ export function EditalClient({
           {groupedByDiscipline.map(([discipline, discTopics]) => (
             <section
               key={discipline}
-              className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900/30"
+              className="overflow-hidden rounded-xl border border-stone-200 bg-white shadow-xs"
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900/70 px-4 py-3">
-                <h2 className="text-sm font-semibold text-zinc-100">
+              <div className="flex items-center justify-between border-b border-stone-200 bg-[#F5F3EE] px-4 py-3">
+                <h2 className="text-sm font-semibold text-stone-900">
                   {discipline}
                 </h2>
-                <span className="text-xs text-zinc-400">
+                <span className="text-xs text-stone-600">
                   {discTopics.length}{" "}
                   {discTopics.length === 1 ? "tópico" : "tópicos"}
                 </span>
               </div>
 
-              <div className="divide-y divide-zinc-800/70">
+              <div className="divide-y divide-stone-200">
                 {discTopics.map((item) => {
                   const topicLessons = mappingsByTopic.get(item.id) ?? [];
                   const thermo = THERMO_STYLES[item.thermometer];
@@ -500,27 +500,27 @@ export function EditalClient({
                               {thermo.label}
                             </span>
                             {item.incidence_score > 0 && (
-                              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300 ring-1 ring-indigo-500/30">
+                              <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-800 ring-1 ring-indigo-500/30">
                                 Incidência: {item.incidence_score}
                               </span>
                             )}
                             {item.is_cross_domain_bridge && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-300 ring-1 ring-amber-500/30">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-500/30">
                                 <GitBranch className="h-2.5 w-2.5" />
                                 PONTE INTERDISCIPLINAR
                               </span>
                             )}
                           </div>
 
-                          <p className="text-sm font-medium text-zinc-100">
+                          <p className="text-sm font-medium text-stone-900">
                             {item.topic}
                           </p>
                           {item.subtopic && (
-                            <p className="text-xs text-zinc-400">
+                            <p className="text-xs text-stone-600">
                               {item.subtopic}
                             </p>
                           )}
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-[11px] text-stone-500">
                             {getReverseStudyHint(item)}
                           </p>
                         </div>
@@ -537,7 +537,7 @@ export function EditalClient({
                                 router.refresh();
                               });
                             }}
-                            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
+                            className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-800"
                           >
                             <option value="NAO_INICIADO">Não iniciado</option>
                             <option value="EM_ANDAMENTO">Em andamento</option>
@@ -553,7 +553,7 @@ export function EditalClient({
                                 linkingTopicId === item.id ? null : item.id
                               )
                             }
-                            className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-sky-300"
+                            className="rounded-lg border border-stone-200 bg-[#FAF9F6] p-1.5 text-stone-600 hover:text-sky-800"
                           >
                             <GraduationCap className="h-4 w-4" />
                           </button>
@@ -568,7 +568,7 @@ export function EditalClient({
                                 router.refresh();
                               });
                             }}
-                            className="rounded-lg border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-500 hover:text-rose-400"
+                            className="rounded-lg border border-stone-200 bg-[#FAF9F6] p-1.5 text-stone-500 hover:text-rose-700"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -577,7 +577,7 @@ export function EditalClient({
 
                       {/* Aulas vinculadas do Cursinho */}
                       {topicLessons.length > 0 && (
-                        <div className="space-y-1.5 rounded-lg bg-zinc-950/70 p-2.5 ring-1 ring-zinc-800/80">
+                        <div className="space-y-1.5 rounded-lg bg-[#F5F3EE] p-2.5 ring-1 ring-stone-200">
                           {topicLessons.map((lesson) => (
                             <div
                               key={lesson.id}
@@ -597,18 +597,18 @@ export function EditalClient({
                                 className="flex items-center gap-2 text-left"
                               >
                                 {lesson.completed ? (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                                 ) : (
-                                  <Circle className="h-4 w-4 shrink-0 text-zinc-600" />
+                                  <Circle className="h-4 w-4 shrink-0 text-stone-400" />
                                 )}
                                 <span
                                   className={
                                     lesson.completed
-                                      ? "text-zinc-500 line-through"
-                                      : "text-zinc-300"
+                                      ? "text-stone-500 line-through"
+                                      : "text-stone-700"
                                   }
                                 >
-                                  <strong className="text-sky-300">
+                                  <strong className="text-sky-800">
                                     [{lesson.provider_name}]
                                   </strong>{" "}
                                   {lesson.lesson_title}
@@ -620,7 +620,7 @@ export function EditalClient({
                                   href={lesson.course_url}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20"
+                                  className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/10 px-2 py-1 text-[11px] font-medium text-sky-800 hover:bg-sky-500/20"
                                 >
                                   <span>Abrir</span>
                                   <ExternalLink className="h-3 w-3" />
@@ -642,7 +642,7 @@ export function EditalClient({
                             value={lessonProvider}
                             onChange={(e) => setLessonProvider(e.target.value)}
                             placeholder="Cursinho"
-                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100"
+                            className="rounded border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-900"
                           />
                           <input
                             type="text"
@@ -650,14 +650,14 @@ export function EditalClient({
                             value={lessonTitle}
                             onChange={(e) => setLessonTitle(e.target.value)}
                             placeholder="Ex.: Aula 04 - Cadeia de Custódia (PDF)"
-                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 md:col-span-2"
+                            className="rounded border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-900 md:col-span-2"
                           />
                           <select
                             value={lessonType}
                             onChange={(e) =>
                               setLessonType(e.target.value as MaterialType)
                             }
-                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100"
+                            className="rounded border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-900"
                           >
                             <option value="PDF_E_VIDEO">PDF + Vídeo</option>
                             <option value="PDF">PDF</option>
@@ -669,12 +669,12 @@ export function EditalClient({
                             value={lessonUrl}
                             onChange={(e) => setLessonUrl(e.target.value)}
                             placeholder="URL direta da aula (opcional)"
-                            className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 md:col-span-3"
+                            className="rounded border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-900 md:col-span-3"
                           />
                           <button
                             type="submit"
                             disabled={isPending}
-                            className="rounded bg-sky-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-sky-400"
+                            className="rounded bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800"
                           >
                             Vincular Aula
                           </button>

@@ -104,18 +104,18 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 md:flex">
+    <div className="min-h-screen bg-[#FAF9F6] text-stone-900 md:flex">
       {/* Sidebar Desktop */}
-      <aside className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-zinc-800/80 md:bg-zinc-950/90 md:px-4 md:py-5">
+      <aside className="hidden md:flex md:w-64 md:flex-col md:border-r md:border-stone-200 md:bg-[#F5F3EE] md:px-4 md:py-5">
         <div className="mb-6 flex items-center gap-2.5 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-700 text-white shadow-xs">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-semibold tracking-tight text-zinc-100">
+            <p className="text-sm font-bold italic tracking-tight text-stone-900">
               AprovaIA
             </p>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-stone-500">
               Mentoria Adaptativa 50/30/20
             </p>
           </div>
@@ -135,8 +135,8 @@ export function AppShell({
                 href={item.href}
                 className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30"
-                    : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+                    ? "bg-white text-emerald-800 shadow-xs ring-1 ring-emerald-200"
+                    : "text-stone-600 hover:bg-white/70 hover:text-stone-900"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -146,19 +146,19 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="mt-6 border-t border-zinc-800/80 pt-4">
-          <div className="mb-3 rounded-lg bg-zinc-900/70 px-3 py-2 text-xs">
-            <p className="font-medium text-zinc-300">
+        <div className="mt-6 border-t border-stone-200 pt-4">
+          <div className="mb-3 rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-stone-200/80">
+            <p className="font-semibold text-stone-800">
               {supabaseReady ? "Supabase Conectado" : "Modo Local (Pré-Supabase)"}
             </p>
-            <p className="truncate text-zinc-500">
+            <p className="truncate text-stone-500">
               {userEmail ?? "Configure .env.local para Auth"}
             </p>
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-400 transition-colors hover:bg-zinc-900 hover:text-zinc-100"
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-stone-600 transition-colors hover:bg-white hover:text-stone-900"
           >
             <LogOut className="h-4 w-4" />
             <span>{supabaseReady ? "Sair da conta" : "Ir para Login"}</span>
@@ -168,27 +168,29 @@ export function AppShell({
 
       {/* Header Mobile + Conteúdo */}
       <div className="flex min-h-screen flex-1 flex-col pb-20 md:pb-0">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-800/80 bg-zinc-950/90 px-4 py-3 backdrop-blur md:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-[#FAF9F6]/95 px-4 py-3 backdrop-blur md:hidden">
           <Link href="/" className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-emerald-400" />
-            <span className="text-sm font-semibold">AprovaIA</span>
+            <ShieldCheck className="h-5 w-5 text-emerald-700" />
+            <span className="text-sm font-bold italic text-stone-900">
+              AprovaIA
+            </span>
           </Link>
           <div className="flex items-center gap-2">
             <Link
               href="/onboarding"
-              className="rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-zinc-800"
+              className="rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 ring-1 ring-stone-200"
             >
               Setup
             </Link>
             <Link
               href="/corpus"
-              className="rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-zinc-800"
+              className="rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 ring-1 ring-stone-200"
             >
               Corpus
             </Link>
             <Link
               href="/discursiva"
-              className="rounded-md bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-300 ring-1 ring-zinc-800"
+              className="rounded-md bg-white px-2.5 py-1.5 text-xs font-medium text-stone-700 ring-1 ring-stone-200"
             >
               Discursiva
             </Link>
@@ -201,7 +203,7 @@ export function AppShell({
       </div>
 
       {/* Bottom Navigation Mobile */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-zinc-800 bg-zinc-950/95 px-2 py-2 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-stone-200 bg-white/95 px-2 py-2 backdrop-blur md:hidden">
         {NAV_ITEMS.filter((i) => i.primaryMobile).map((item) => {
           const Icon = item.icon;
           const active =
@@ -214,7 +216,7 @@ export function AppShell({
               key={item.href}
               href={item.href}
               className={`flex flex-col items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-medium ${
-                active ? "text-emerald-400" : "text-zinc-400"
+                active ? "text-emerald-700" : "text-stone-500"
               }`}
             >
               <Icon className="h-4 w-4" />

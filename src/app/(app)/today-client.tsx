@@ -524,17 +524,28 @@ export function TodayClient({
                               {lesson.lesson_title}
                             </span>
                           </span>
-                          {lesson.course_url && (
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {lesson.course_url && (
+                              <a
+                                href={lesson.course_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"
+                              >
+                                <span>Abrir Aula</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
                             <a
-                              href={lesson.course_url}
+                              href={`https://questoes.grancursosonline.com.br/questoes-de-concursos?q=${encodeURIComponent(`${activeTopic.discipline} ${activeTopic.topic} ${activePlan.banca_name}`)}`}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 hover:bg-sky-500/25"
+                              className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
                             >
-                              <span>Abrir</span>
+                              <span>Gran Questões</span>
                               <ExternalLink className="h-3 w-3" />
                             </a>
-                          )}
+                          </div>
                         </div>
                       ))}
                     </div>

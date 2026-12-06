@@ -20,7 +20,11 @@ import {
 } from "lucide-react";
 import { calculateBlockMinutes } from "@/lib/mentor-engine";
 import type { StudyPlan } from "@/types/database";
-import { activateStudyPlanAction, saveStudyPlanAction } from "./actions";
+import {
+  activateStudyPlanAction,
+  quickLinkCourseToPlanAction,
+  saveStudyPlanAction,
+} from "./actions";
 
 const BANCA_PRESETS = [
   { name: "Cebraspe (Certo/Errado)", banca: "Cebraspe", penalty: 1.0 },
@@ -233,6 +237,37 @@ export function OnboardingWizard({
     } finally {
       setSyllabusLoading(false);
     }
+  }
+
+  function handleQuickLinkCourse() {
+    if (!activePlan) {
+      setCourseStatus({
+        type: "error",
+        text: "Salve primeiro a Etapa 1 para gerar um plano ativo.",
+      });
+      return;
+    }
+
+    setCourseStatus(null);
+    startTransition(async () => {
+      const res = await quickLinkCourseToPlanAction({
+        planId: activePlan.id,
+        providerName,
+        courseTitle: courseTitle || `Pacote ${activePlan.title}`,
+        courseUrl: baseCourseUrl,
+      });
+
+      if (res.error) {
+        setCourseStatus({ type: "error", text: res.error });
+        return;
+      }
+
+      setCourseStatus({
+        type: "success",
+        text: `Pronto! ${res.linkedCount} tópicos do edital vinculados ao ${providerName} em 1 clique (0 tokens gastos).`,
+      });
+      router.refresh();
+    });
   }
 
   async function handleProcessCourse(withManualJson: boolean) {
@@ -789,11 +824,12 @@ export function OnboardingWizard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-stone-900">
-                Vincular Grade do Cursinho (Ex.: Gran Cursos)
+                Conectar Cursinho em 1 Clique (Ex.: Gran Cursos)
               </h2>
               <p className="text-xs text-stone-600">
-                Cole a lista de aulas/PDFs do seu curso. O sistema faz o De-Para
-                com o edital verticalizado sem risco de bloqueio anti-bot.
+                Sem precisar copiar listas de aulas: cole apenas o link da sua
+                sala de aula no cursinho e vinculamos todos os tópicos do edital
+                + busca direta no Gran Questões.
               </p>
             </div>
             <button
@@ -805,109 +841,66 @@ export function OnboardingWizard({
             </button>
           </div>
 
-          <div className="grid gap-3 md:grid-cols-3">
-            <input
-              type="text"
-              value={providerName}
-              onChange={(e) => setProviderName(e.target.value)}
-              placeholder="Cursinho (Ex.: Gran Cursos)"
-              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
-            />
-            <input
-              type="text"
-              value={courseTitle}
-              onChange={(e) => setCourseTitle(e.target.value)}
-              placeholder="Nome do pacote/curso"
-              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
-            />
-            <input
-              type="url"
-              value={baseCourseUrl}
-              onChange={(e) => setBaseCourseUrl(e.target.value)}
-              placeholder="URL base da sala de aula (opcional)"
-              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900"
-            />
-          </div>
-
-          <textarea
-            rows={6}
-            value={rawLessons}
-            onChange={(e) => setRawLessons(e.target.value)}
-            placeholder="Cole aqui o índice de aulas/PDFs do Gran Cursos (ex.: Aula 01 - Cadeia de Custódia Digital - Prof. X...)"
-            className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
-          />
-
-          <button
-            type="button"
-            disabled={courseLoading || !activePlan}
-            onClick={() => handleProcessCourse(false)}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
-          >
-            <GraduationCap className="h-4 w-4" />
-            <span>
-              {courseLoading
-                ? "Processando..."
-                : aiMode === "manual_google_ai_pro"
-                  ? "Gerar Prompt de De-Para (Google AI Pro)"
-                  : "Mapear Aulas com Gemini API (Tier 1)"}
-            </span>
-          </button>
-
-          {coursePrompt && (
-            <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-sky-800">
-                  1. Copie e cole este prompt no Google AI Pro
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyText("course", coursePrompt)}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-sky-100/80 px-2.5 py-1 text-xs font-medium text-sky-900 hover:bg-sky-500/30"
-                >
-                  {copiedId === "course" ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" />
-                      <span>Copiado!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Copiar Prompt</span>
-                    </>
-                  )}
-                </button>
+          {/* MODO PRINCIPAL: VÍNCULO RÁPIDO EM 1 CLIQUE */}
+          <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5">
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-stone-700">
+                  Plataforma do Cursinho
+                </label>
+                <input
+                  type="text"
+                  value={providerName}
+                  onChange={(e) => setProviderName(e.target.value)}
+                  placeholder="Ex.: Gran Cursos"
+                  className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900"
+                />
               </div>
-              <pre className="max-h-48 overflow-auto rounded-lg bg-[#FAF9F6] p-3 text-[11px] text-stone-700">
-                {coursePrompt}
-              </pre>
+              <div className="space-y-1">
+                <label className="text-xs font-semibold text-stone-700">
+                  Nome do Pacote (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={courseTitle}
+                  onChange={(e) => setCourseTitle(e.target.value)}
+                  placeholder={activePlan?.title || "Ex.: Perito Criminal PF"}
+                  className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900"
+                />
+              </div>
+              <div className="space-y-1 md:col-span-2">
+                <label className="text-xs font-semibold text-stone-700">
+                  URL da sua sala de aula no cursinho
+                </label>
+                <input
+                  type="url"
+                  value={baseCourseUrl}
+                  onChange={(e) => setBaseCourseUrl(e.target.value)}
+                  placeholder="https://app.grancursosonline.com.br/aluno/espaco/cursos/..."
+                  className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2.5 text-xs text-stone-900"
+                />
+              </div>
             </div>
-          )}
 
-          <div className="space-y-2 border-t border-stone-200 pt-4">
-            <label className="text-xs font-semibold text-stone-800">
-              2. Cole o JSON de mapeamento para vincular as aulas no Supabase
-            </label>
-            <textarea
-              rows={5}
-              value={courseJson}
-              onChange={(e) => setCourseJson(e.target.value)}
-              placeholder='{"mappings": [{"discipline": "...", "topic_hint": "...", "lesson_title": "Aula 01...", "material_type": "PDF_E_VIDEO"}]}'
-              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 font-mono text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
-            />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                disabled={courseLoading || !courseJson.trim() || !activePlan}
-                onClick={() => handleProcessCourse(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                disabled={isPending || !activePlan || !baseCourseUrl.trim()}
+                onClick={handleQuickLinkCourse}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
               >
-                <span>Validar Zod e Vincular Aulas</span>
+                <GraduationCap className="h-4 w-4" />
+                <span>
+                  {isPending
+                    ? "Vinculando..."
+                    : "Vincular a Todos os Tópicos do Edital (1 Clique)"}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setStep(4)}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-800 hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline"
               >
                 <span>Concluir Onboarding</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -928,6 +921,86 @@ export function OnboardingWizard({
               {courseStatus.text}
             </div>
           )}
+
+          {/* OPÇÃO AVANÇADA (RECOLHIDA): MAPEAR AULAS INDIVIDUAIS VIA IA */}
+          <details className="rounded-xl border border-stone-200 bg-[#FAF9F6] p-4">
+            <summary className="cursor-pointer text-xs font-semibold text-stone-700 hover:text-stone-900">
+              Opções avançadas: mapear lista de aulas específicas por IA ou JSON
+            </summary>
+            <div className="mt-4 space-y-4">
+              <textarea
+                rows={5}
+                value={rawLessons}
+                onChange={(e) => setRawLessons(e.target.value)}
+                placeholder="Se desejar detalhar uma disciplina específica, cole aqui a lista de aulas/PDFs..."
+                className="w-full rounded-xl border border-stone-200 bg-white p-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
+              />
+
+              <button
+                type="button"
+                disabled={courseLoading || !activePlan || !rawLessons.trim()}
+                onClick={() => handleProcessCourse(false)}
+                className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>
+                  {courseLoading
+                    ? "Processando..."
+                    : aiMode === "manual_google_ai_pro"
+                      ? "Gerar Prompt de De-Para (Google AI Pro)"
+                      : "Mapear Aulas Específicas com IA (Tier 1)"}
+                </span>
+              </button>
+
+              {coursePrompt && (
+                <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-sky-800">
+                      Prompt para Google AI Pro
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyText("course", coursePrompt)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-sky-100/80 px-2.5 py-1 text-xs font-medium text-sky-900"
+                    >
+                      {copiedId === "course" ? (
+                        <>
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Copiado!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>Copiar Prompt</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="max-h-40 overflow-auto rounded-lg bg-white p-3 text-[11px] text-stone-700">
+                    {coursePrompt}
+                  </pre>
+                </div>
+              )}
+
+              <div className="space-y-2 border-t border-stone-200 pt-3">
+                <textarea
+                  rows={4}
+                  value={courseJson}
+                  onChange={(e) => setCourseJson(e.target.value)}
+                  placeholder='{"mappings": [{"discipline": "...", "topic_hint": "...", "lesson_title": "Aula 01...", "material_type": "PDF_E_VIDEO"}]}'
+                  className="w-full rounded-xl border border-stone-200 bg-white p-3 font-mono text-xs text-stone-900"
+                />
+                <button
+                  type="button"
+                  disabled={courseLoading || !courseJson.trim() || !activePlan}
+                  onClick={() => handleProcessCourse(true)}
+                  className="rounded-lg bg-stone-800 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-stone-900 disabled:opacity-50"
+                >
+                  Validar Zod e Importar JSON
+                </button>
+              </div>
+            </div>
+          </details>
         </div>
       )}
 

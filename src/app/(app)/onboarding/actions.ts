@@ -135,3 +135,90 @@ export async function activateStudyPlanAction(
   revalidatePath("/edital");
   return {};
 }
+
+export async function quickLinkCourseToPlanAction(input: {
+  planId: string;
+  providerName: string;
+  courseTitle: string;
+  courseUrl: string;
+}): Promise<{ linkedCount?: number; error?: string }> {
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase não configurado." };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Não autenticado." };
+
+  const cleanUrl = input.courseUrl.trim();
+  if (!cleanUrl) {
+    return { error: "Cole a URL da sua sala de aula no cursinho." };
+  }
+
+  try {
+    const parsed = new URL(cleanUrl);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return { error: "A URL precisa começar com https:// ou http://." };
+    }
+  } catch {
+    return { error: "URL inválida. Copie o endereço completo da barra do navegador." };
+  }
+
+  const { data: topics, error: topicsErr } = await supabase
+    .from("syllabus_topics")
+    .select("id, discipline, topic")
+    .eq("plan_id", input.planId)
+    .eq("user_id", user.id);
+
+  if (topicsErr) return { error: topicsErr.message };
+
+  const topicList = (topics ?? []) as {
+    id: string;
+    discipline: string;
+    topic: string;
+  }[];
+
+  if (topicList.length === 0) {
+    return {
+      error:
+        "Nenhum tópico encontrado no edital ativo. Conclua primeiro a Etapa 2 (Verticalizar Edital).",
+    };
+  }
+
+  const provider = input.providerName.trim() || "Gran Cursos";
+  const courseTitle = input.courseTitle.trim() || "Pacote Completo";
+
+  // Evita duplicação caso o usuário atualize a URL do curso
+  await supabase
+    .from("course_mappings")
+    .delete()
+    .eq("plan_id", input.planId)
+    .eq("user_id", user.id)
+    .eq("provider_name", provider)
+    .eq("course_title", courseTitle);
+
+  const rows = topicList.map((t) => ({
+    user_id: user.id,
+    plan_id: input.planId,
+    topic_id: t.id,
+    provider_name: provider,
+    course_title: courseTitle,
+    lesson_title: `${t.discipline} — Abrir sala de aula`,
+    material_type: "PDF_E_VIDEO" as const,
+    course_url: cleanUrl,
+    completed: false,
+  }));
+
+  const { data: inserted, error: insertErr } = await supabase
+    .from("course_mappings")
+    .insert(rows)
+    .select("id");
+
+  if (insertErr) return { error: insertErr.message };
+
+  revalidatePath("/");
+  revalidatePath("/onboarding");
+  revalidatePath("/edital");
+
+  return { linkedCount: inserted?.length ?? rows.length };
+}

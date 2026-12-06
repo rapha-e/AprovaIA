@@ -1,16 +1,47 @@
-import { ModuleStub } from "@/components/module-stub";
+import { getAuthAndActivePlan } from "@/lib/supabase/active-plan";
+import { createClient } from "@/lib/supabase/server";
+import type { DiscursiveDrill, SyllabusTopic } from "@/types/database";
+import { DiscursivaClient } from "./discursiva-client";
 
-export default function DiscursivaPage() {
+export default async function DiscursivaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topicId?: string }>;
+}) {
+  const { topicId } = await searchParams;
+  const { userId, activePlan } = await getAuthAndActivePlan();
+  const supabase = await createClient();
+
+  let topics: SyllabusTopic[] = [];
+  let drills: DiscursiveDrill[] = [];
+
+  if (supabase && userId && activePlan) {
+    const [tRes, dRes] = await Promise.all([
+      supabase
+        .from("syllabus_topics")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("discipline", { ascending: true }),
+      supabase
+        .from("discursive_drills")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+
+    topics = (tRes.data ?? []) as SyllabusTopic[];
+    drills = (dRes.data ?? []) as DiscursiveDrill[];
+  }
+
   return (
-    <ModuleStub
-      sprintDay="Dia 6 da Sprint"
-      title="Arena Discursiva & Caso Rápido"
-      description="Treino objetivo de estudo de caso / parecer técnico com cronômetro de 45 minutos, contador de até 30 linhas e espelho de correção por quesito."
-      capabilities={[
-        "Geração ou importação de casos práticos interdisciplinares ([PONTE INTERDISCIPLINAR]).",
-        "Editor cronometrado (45 min) com contador em tempo real de linhas (limite 30 linhas).",
-        "Espelho de correção objetivo por quesito + avaliação crítica via Tier 3 ou Google AI Pro.",
-      ]}
+    <DiscursivaClient
+      activePlan={activePlan}
+      topics={topics}
+      drills={drills}
+      initialTopicId={topicId}
     />
   );
 }

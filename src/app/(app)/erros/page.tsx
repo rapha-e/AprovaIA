@@ -1,17 +1,37 @@
-import { ModuleStub } from "@/components/module-stub";
+import { getAuthAndActivePlan } from "@/lib/supabase/active-plan";
+import { createClient } from "@/lib/supabase/server";
+import type { ErrorNotebookEntry, SyllabusTopic } from "@/types/database";
+import { ErrosClient } from "./erros-client";
 
-export default function ErrosPage() {
+export default async function ErrosPage() {
+  const { userId, activePlan } = await getAuthAndActivePlan();
+  const supabase = await createClient();
+
+  let entries: ErrorNotebookEntry[] = [];
+  let topics: SyllabusTopic[] = [];
+
+  if (supabase && userId && activePlan) {
+    const [errRes, topRes] = await Promise.all([
+      supabase
+        .from("error_notebook")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("outcome_type", { ascending: true })
+        .order("next_review_at", { ascending: true }),
+      supabase
+        .from("syllabus_topics")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("discipline", { ascending: true }),
+    ]);
+
+    entries = (errRes.data ?? []) as ErrorNotebookEntry[];
+    topics = (topRes.data ?? []) as SyllabusTopic[];
+  }
+
   return (
-    <ModuleStub
-      sprintDay="Dia 6 da Sprint"
-      title="Caderno de Erros & Revisão Espaçada (24h / 7d / 30d)"
-      description="Log de auditoria das suas lacunas, separando falhas com penalidade (-1) de itens em branco, com fila automática de revisão no Bloco C."
-      capabilities={[
-        "Separação explícita entre ERREI_COM_PENALIDADE e BRANCO_OU_DUVIDA + causa raiz (Base, Literalidade ou Atenção).",
-        "Registro enxuto de Veneno da Assertiva e Regra de Ouro (máximo 3 linhas).",
-        "Fila vencida do dia (next_review_at <= now()) acionando a RPC advance_error_review.",
-        "Transição automática 24H -> 7D -> 30D -> ARCHIVED ao acertar, ou reset para 24H ao errar.",
-      ]}
-    />
+    <ErrosClient activePlan={activePlan} entries={entries} topics={topics} />
   );
 }

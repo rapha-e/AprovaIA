@@ -1,0 +1,860 @@
+"use client";
+
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Eye,
+  Flame,
+  GitBranch,
+  GraduationCap,
+  LifeBuoy,
+  Lock,
+  Pause,
+  Play,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Target,
+  Unlock,
+} from "lucide-react";
+import { calculateBlockMinutes, isSundayLockActive } from "@/lib/mentor-engine";
+import type {
+  BlockCode,
+  CourseMapping,
+  ErrorNotebookEntry,
+  StudyPlan,
+  StudySession,
+  SyllabusTopic,
+} from "@/types/database";
+import { logStudySessionAction, quickAdvanceReviewAction } from "./today-actions";
+
+function formatClock(totalSeconds: number): string {
+  const clamped = Math.max(0, totalSeconds);
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+const BLOCK_LABELS: Record<
+  BlockCode,
+  { short: string; title: string; accent: string }
+> = {
+  A_ESPECIFICO: {
+    short: "Bloco A",
+    title: "Núcleo Específico",
+    accent: "text-sky-400 border-sky-500/40 bg-sky-500/10",
+  },
+  B_BASICO_JURIDICO: {
+    short: "Bloco B",
+    title: "Básico & Jurídico",
+    accent: "text-indigo-400 border-indigo-500/40 bg-indigo-500/10",
+  },
+  C_REVISAO_ERROS: {
+    short: "Bloco C",
+    title: "Revisão 24h/7d/30d",
+    accent: "text-emerald-400 border-emerald-500/40 bg-emerald-500/10",
+  },
+  RESGATE: {
+    short: "Resgate",
+    title: "Modo Resgate Anti-Abandono",
+    accent: "text-amber-300 border-amber-500/40 bg-amber-500/10",
+  },
+};
+
+export function TodayClient({
+  activePlan,
+  topics,
+  mappings,
+  todaySessions,
+  dueErrors,
+}: {
+  activePlan: StudyPlan | null;
+  topics: SyllabusTopic[];
+  mappings: CourseMapping[];
+  todaySessions: StudySession[];
+  dueErrors: ErrorNotebookEntry[];
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const blocks = useMemo(() => {
+    if (!activePlan) return calculateBlockMinutes(180, 50, 30, 20);
+    return calculateBlockMinutes(
+      activePlan.daily_target_minutes,
+      activePlan.ratio_specific,
+      activePlan.ratio_basic,
+      activePlan.ratio_review
+    );
+  }, [activePlan]);
+
+  const [rescueMode, setRescueMode] = useState(false);
+  const [selectedBlock, setSelectedBlock] = useState<BlockCode>("A_ESPECIFICO");
+  const [selectedTopicId, setSelectedTopicId] = useState<string>("");
+  const [sessionNotes, setSessionNotes] = useState("");
+  const [manualMinutesOverride, setManualMinutesOverride] = useState<string>("");
+  const [sessionFeedback, setSessionFeedback] = useState<{
+    type: "error" | "success";
+    text: string;
+  } | null>(null);
+
+  // Timer líquido
+  const plannedMinutesForBlock = useMemo(() => {
+    if (selectedBlock === "RESGATE") {
+      return activePlan?.rescue_mode_minutes ?? 60;
+    }
+    if (selectedBlock === "A_ESPECIFICO") return blocks.blockA;
+    if (selectedBlock === "B_BASICO_JURIDICO") return blocks.blockB;
+    return blocks.blockC;
+  }, [selectedBlock, blocks, activePlan]);
+
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isRunning, setIsRunning] = useState(false);
+
+  // Flashcards da fila de revisão
+  const [revealedErrorIds, setRevealedErrorIds] = useState<Set<string>>(
+    () => new Set()
+  );
+
+  useEffect(() => {
+    if (!isRunning) return;
+    const interval = setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isRunning]);
+
+  // Tópicos filtrados e ordenados (Vermelho e Prioridade Alta primeiro)
+  const blockTopics = useMemo(() => {
+    const areaWanted =
+      selectedBlock === "A_ESPECIFICO"
+        ? "ESPECIFICO"
+        : selectedBlock === "B_BASICO_JURIDICO"
+          ? "BASICO_JURIDICO"
+          : null;
+
+    const filtered = areaWanted
+      ? topics.filter((t) => t.area === areaWanted)
+      : topics;
+
+    const thermoRank: Record<string, number> = {
+      VERMELHO: 0,
+      AMARELO: 1,
+      NEUTRO: 2,
+      VERDE: 3,
+    };
+    const prioRank: Record<string, number> = { ALTA: 0, MEDIA: 1, BAIXA: 2 };
+
+    return [...filtered].sort((a, b) => {
+      const tDiff = (thermoRank[a.thermometer] ?? 9) - (thermoRank[b.thermometer] ?? 9);
+      if (tDiff !== 0) return tDiff;
+      return (prioRank[a.priority] ?? 9) - (prioRank[b.priority] ?? 9);
+    });
+  }, [topics, selectedBlock]);
+
+  const effectiveTopicId = useMemo(() => {
+    if (selectedTopicId && blockTopics.some((t) => t.id === selectedTopicId)) {
+      return selectedTopicId;
+    }
+    return blockTopics[0]?.id ?? "";
+  }, [selectedTopicId, blockTopics]);
+
+  const activeTopic = useMemo(
+    () => topics.find((t) => t.id === effectiveTopicId) ?? null,
+    [topics, effectiveTopicId]
+  );
+
+  const linkedLessons = useMemo(() => {
+    if (!effectiveTopicId) return [];
+    return mappings.filter((m) => m.topic_id === effectiveTopicId);
+  }, [mappings, effectiveTopicId]);
+
+  const bridgeTopic = useMemo(() => {
+    return (
+      topics.find(
+        (t) => t.is_cross_domain_bridge && t.thermometer !== "VERDE"
+      ) ??
+      topics.find((t) => t.is_cross_domain_bridge) ??
+      null
+    );
+  }, [topics]);
+
+  const totalMinutesDoneToday = useMemo(
+    () => todaySessions.reduce((acc, s) => acc + s.actual_minutes, 0),
+    [todaySessions]
+  );
+
+  const minutesByBlockToday = useMemo(() => {
+    const acc: Record<BlockCode, number> = {
+      A_ESPECIFICO: 0,
+      B_BASICO_JURIDICO: 0,
+      C_REVISAO_ERROS: 0,
+      RESGATE: 0,
+    };
+    for (const s of todaySessions) {
+      acc[s.block_code] = (acc[s.block_code] ?? 0) + s.actual_minutes;
+    }
+    return acc;
+  }, [todaySessions]);
+
+  if (!activePlan) {
+    return (
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
+        <Flame className="mx-auto h-9 w-9 text-emerald-400" />
+        <h1 className="mt-3 text-xl font-bold text-zinc-100">
+          Bem-vindo ao AprovaIA
+        </h1>
+        <p className="mx-auto mt-1 max-w-md text-sm text-zinc-400">
+          Configure seu concurso alvo, banca organizadora e carga horária
+          líquida 50/30/20 no Onboarding para destravar sua central de execução
+          diária.
+        </p>
+        <Link
+          href="/onboarding"
+          className="mt-5 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>Iniciar Onboarding Agora</span>
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+    );
+  }
+
+  const dailyGoal = rescueMode
+    ? activePlan.rescue_mode_minutes
+    : activePlan.daily_target_minutes;
+  const progressPct = Math.min(
+    100,
+    Math.round((totalMinutesDoneToday / Math.max(1, dailyGoal)) * 100)
+  );
+  const sundayLocked = isSundayLockActive(activePlan.lock_schedule_until_sunday);
+  const remainingSeconds = Math.max(
+    0,
+    plannedMinutesForBlock * 60 - elapsedSeconds
+  );
+
+  function handleSelectBlock(block: BlockCode) {
+    setIsRunning(false);
+    setElapsedSeconds(0);
+    setSelectedBlock(block);
+    setSessionFeedback(null);
+  }
+
+  function handleToggleRescue() {
+    const next = !rescueMode;
+    setRescueMode(next);
+    setIsRunning(false);
+    setElapsedSeconds(0);
+    setSelectedBlock(next ? "RESGATE" : "A_ESPECIFICO");
+    setSessionFeedback(null);
+  }
+
+  function handleSaveSession() {
+    if (!activePlan) return;
+    setIsRunning(false);
+    setSessionFeedback(null);
+
+    const computedMinutes = manualMinutesOverride
+      ? Number(manualMinutesOverride)
+      : Math.max(1, Math.round(elapsedSeconds / 60));
+
+    if (!computedMinutes || computedMinutes < 1) {
+      setSessionFeedback({
+        type: "error",
+        text: "Rode o cronômetro ou informe os minutos estudados para salvar.",
+      });
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await logStudySessionAction({
+        planId: activePlan.id,
+        topicId:
+          selectedBlock === "A_ESPECIFICO" ||
+          selectedBlock === "B_BASICO_JURIDICO"
+            ? effectiveTopicId || null
+            : null,
+        blockCode: selectedBlock,
+        plannedMinutes: plannedMinutesForBlock,
+        actualMinutes: computedMinutes,
+        notes: sessionNotes,
+      });
+
+      if (res.error) {
+        setSessionFeedback({ type: "error", text: res.error });
+        return;
+      }
+
+      setElapsedSeconds(0);
+      setManualMinutesOverride("");
+      setSessionNotes("");
+      setSessionFeedback({
+        type: "success",
+        text: `Sessão de ${computedMinutes} min registrada em ${BLOCK_LABELS[selectedBlock].short}!`,
+      });
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho + Escudo Anti-Overengineering + Modo Resgate */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
+              <Flame className="h-3.5 w-3.5" />
+              {activePlan.title} · {activePlan.banca_name}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${
+                sundayLocked
+                  ? "bg-zinc-900 text-zinc-300 ring-zinc-800"
+                  : "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25"
+              }`}
+            >
+              {sundayLocked ? (
+                <>
+                  <Lock className="h-3 w-3 text-amber-400" />
+                  <span>Escudo Ativo (Execução Seg–Sáb)</span>
+                </>
+              ) : (
+                <>
+                  <Unlock className="h-3 w-3 text-emerald-400" />
+                  <span>Domingo: Ajuste Semanal Liberado</span>
+                </>
+              )}
+            </span>
+          </div>
+          <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-zinc-100">
+            Hoje — Execução Líquida
+          </h1>
+          <p className="mt-0.5 text-xs text-zinc-400">
+            Meta do dia:{" "}
+            <strong className="text-zinc-200">
+              {totalMinutesDoneToday} / {dailyGoal} min
+            </strong>{" "}
+            ({progressPct}%) · Regra {activePlan.ratio_specific}/
+            {activePlan.ratio_basic}/{activePlan.ratio_review}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleRescue}
+          className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold ring-1 transition-colors ${
+            rescueMode
+              ? "bg-amber-500 text-zinc-950 ring-amber-400"
+              : "bg-amber-500/10 text-amber-300 ring-amber-500/30 hover:bg-amber-500/20"
+          }`}
+        >
+          <LifeBuoy className="h-4 w-4" />
+          <span>
+            {rescueMode
+              ? `Modo Resgate Ativo (${activePlan.rescue_mode_minutes}m)`
+              : `Dia Apertado? Modo Resgate (${activePlan.rescue_mode_minutes}m)`}
+          </span>
+        </button>
+      </div>
+
+      {/* Barra de progresso da meta diária */}
+      <div className="space-y-1.5">
+        <div className="h-2.5 overflow-hidden rounded-full bg-zinc-900 ring-1 ring-zinc-800">
+          <div
+            className={`h-full rounded-full transition-all ${
+              rescueMode ? "bg-amber-400" : "bg-emerald-500"
+            }`}
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        {rescueMode && (
+          <p className="text-xs text-amber-300">
+            Modo Resgate ativado: matéria nova suspensa hoje. Foque em zerar a
+            fila vencida (24h/7d) abaixo + 15 questões rápidas. Zero acúmulo de
+            dívida amanhã.
+          </p>
+        )}
+      </div>
+
+      {/* Cards Seletores dos Blocos 50/30/20 */}
+      {!rescueMode && (
+        <div className="grid gap-3 md:grid-cols-3">
+          {(
+            [
+              {
+                code: "A_ESPECIFICO" as const,
+                planned: blocks.blockA,
+                pct: activePlan.ratio_specific,
+                desc: "Núcleo Específico + Micro-Bateria",
+              },
+              {
+                code: "B_BASICO_JURIDICO" as const,
+                planned: blocks.blockB,
+                pct: activePlan.ratio_basic,
+                desc: "Base Jurídica, Lei Seca & Básicas",
+              },
+              {
+                code: "C_REVISAO_ERROS" as const,
+                planned: blocks.blockC,
+                pct: activePlan.ratio_review,
+                desc: "Revisão Espaçada 24h/7d/30d",
+              },
+            ] as const
+          ).map((b) => {
+            const done = minutesByBlockToday[b.code];
+            const isSelected = selectedBlock === b.code;
+            const info = BLOCK_LABELS[b.code];
+
+            return (
+              <button
+                key={b.code}
+                type="button"
+                onClick={() => handleSelectBlock(b.code)}
+                className={`rounded-xl border p-4 text-left transition-all ${
+                  isSelected
+                    ? `${info.accent} ring-1 ring-inset`
+                    : "border-zinc-800 bg-zinc-900/40 hover:border-zinc-700"
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold uppercase tracking-wider">
+                    {info.short} · {b.pct}%
+                  </span>
+                  <span className="text-zinc-400">
+                    {done}/{b.planned}m
+                  </span>
+                </div>
+                <p className="mt-1 text-sm font-semibold text-zinc-100">
+                  {info.title}
+                </p>
+                <p className="mt-0.5 text-[11px] text-zinc-400">{b.desc}</p>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Grade Principal: Timer à esquerda + Fila de Revisão & Caso Rápido à direita */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* TIMER LÍQUIDO */}
+        <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                {BLOCK_LABELS[selectedBlock].short} · Meta{" "}
+                {plannedMinutesForBlock} min
+              </span>
+              <h2 className="text-base font-bold text-zinc-100">
+                Cronômetro de Tempo Líquido
+              </h2>
+            </div>
+            <Link
+              href={
+                effectiveTopicId
+                  ? `/bateria?topicId=${effectiveTopicId}`
+                  : "/bateria"
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-950 px-3 py-1.5 text-xs font-medium text-emerald-300 ring-1 ring-zinc-800 hover:bg-zinc-900"
+            >
+              <Target className="h-3.5 w-3.5" />
+              <span>Validar em Micro-Bateria</span>
+            </Link>
+          </div>
+
+          {/* Seletor de Tópico (para Blocos A e B) */}
+          {(selectedBlock === "A_ESPECIFICO" ||
+            selectedBlock === "B_BASICO_JURIDICO") && (
+            <div className="space-y-2">
+              <label className="text-xs font-medium text-zinc-400">
+                Tópico alvo (ordenado por Termômetro Vermelho e Prioridade Alta)
+              </label>
+              <select
+                value={effectiveTopicId}
+                onChange={(e) => setSelectedTopicId(e.target.value)}
+                className="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+              >
+                {blockTopics.length === 0 ? (
+                  <option value="">
+                    Nenhum tópico cadastrado nesta área (importe no Onboarding)
+                  </option>
+                ) : (
+                  blockTopics.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      [{t.thermometer}] {t.discipline} — {t.topic}
+                    </option>
+                  ))
+                )}
+              </select>
+
+              {/* Aula Vinculada do Cursinho + Estudo Reverso */}
+              {activeTopic && (
+                <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-medium text-zinc-300">
+                      Estudo Reverso:{" "}
+                      <strong className="text-emerald-300">
+                        {activeTopic.net_accuracy_pct >= 80
+                          ? "≥80% — pule PDF extenso, faça questões!"
+                          : activeTopic.net_accuracy_pct >= 65
+                            ? "65–79% — ataque cirúrgico nos subtópicos errados"
+                            : "Base / Inicial — estude a aula vinculada abaixo"}
+                      </strong>
+                    </span>
+                  </div>
+
+                  {linkedLessons.length > 0 ? (
+                    <div className="mt-2 space-y-1.5 border-t border-zinc-800/80 pt-2">
+                      {linkedLessons.map((lesson) => (
+                        <div
+                          key={lesson.id}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <span className="flex items-center gap-1.5 text-zinc-300">
+                            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-400" />
+                            <span>
+                              <strong className="text-sky-300">
+                                {lesson.provider_name}:
+                              </strong>{" "}
+                              {lesson.lesson_title}
+                            </span>
+                          </span>
+                          {lesson.course_url && (
+                            <a
+                              href={lesson.course_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25"
+                            >
+                              <span>Abrir</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-[11px] text-zinc-500">
+                      Nenhuma aula do cursinho vinculada a este tópico. Vincule
+                      em{" "}
+                      <Link
+                        href="/edital"
+                        className="text-sky-400 hover:underline"
+                      >
+                        /edital
+                      </Link>
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Display do Relógio */}
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-950 py-7 text-center">
+            <p className="font-mono text-5xl font-bold tracking-tight text-zinc-100 md:text-6xl">
+              {formatClock(remainingSeconds)}
+            </p>
+            <p className="mt-2 text-xs text-zinc-400">
+              Tempo líquido decorrido:{" "}
+              <strong className="text-emerald-300">
+                {formatClock(elapsedSeconds)}
+              </strong>
+            </p>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsRunning((r) => !r)}
+                className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-semibold transition-colors ${
+                  isRunning
+                    ? "bg-amber-500 text-zinc-950 hover:bg-amber-400"
+                    : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+                }`}
+              >
+                {isRunning ? (
+                  <>
+                    <Pause className="h-4 w-4" />
+                    <span>Pausar</span>
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-4 w-4" />
+                    <span>{elapsedSeconds > 0 ? "Retomar" : "Iniciar Bloco"}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsRunning(false);
+                  setElapsedSeconds(0);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3.5 py-2.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Zerar</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Registro da Sessão */}
+          <div className="grid gap-3 md:grid-cols-3">
+            <input
+              type="number"
+              min="1"
+              max="600"
+              value={manualMinutesOverride}
+              onChange={(e) => setManualMinutesOverride(e.target.value)}
+              placeholder={`Minutos (auto: ${Math.max(1, Math.round(elapsedSeconds / 60))}m)`}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600"
+            />
+            <input
+              type="text"
+              value={sessionNotes}
+              onChange={(e) => setSessionNotes(e.target.value)}
+              placeholder="Nota curta da sessão (opcional)"
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-600 md:col-span-2"
+            />
+          </div>
+
+          {sessionFeedback && (
+            <div
+              className={`rounded-lg px-3 py-2 text-xs ${
+                sessionFeedback.type === "error"
+                  ? "border border-rose-500/30 bg-rose-500/10 text-rose-200"
+                  : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+              }`}
+            >
+              {sessionFeedback.text}
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleSaveSession}
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-zinc-100 py-2.5 text-xs font-semibold text-zinc-950 transition-colors hover:bg-white disabled:opacity-50"
+          >
+            <Save className="h-4 w-4" />
+            <span>
+              {isPending ? "Salvando..." : "Encerrar e Registrar Tempo Líquido"}
+            </span>
+          </button>
+        </section>
+
+        {/* COLUNA DIREITA: FILA DE REVISÃO 24h/7d/30d + CASO RÁPIDO + LOG DO DIA */}
+        <div className="space-y-5 lg:col-span-5">
+          {/* Fila de Revisão Vencida */}
+          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 text-rose-400" />
+                <h2 className="text-sm font-semibold text-zinc-100">
+                  Fila de Revisão Hoje ({dueErrors.length})
+                </h2>
+              </div>
+              <Link
+                href="/erros"
+                className="text-xs font-medium text-emerald-400 hover:underline"
+              >
+                Abrir Caderno →
+              </Link>
+            </div>
+
+            {dueErrors.length === 0 ? (
+              <div className="mt-4 flex items-center gap-2.5 rounded-xl bg-emerald-500/5 p-3.5 text-xs text-emerald-200 ring-1 ring-emerald-500/20">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span>
+                  Nenhum card vencido agora! Quando errar ou deixar em branco na
+                  Micro-Bateria, os cards aparecerão aqui.
+                </span>
+              </div>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {dueErrors.slice(0, 4).map((err) => {
+                  const revealed = revealedErrorIds.has(err.id);
+                  return (
+                    <div
+                      key={err.id}
+                      className="space-y-2.5 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-zinc-200">
+                          {err.discipline}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              err.outcome_type === "ERREI_COM_PENALIDADE"
+                                ? "bg-rose-500/20 text-rose-300"
+                                : "bg-amber-500/20 text-amber-300"
+                            }`}
+                          >
+                            {err.outcome_type === "ERREI_COM_PENALIDADE"
+                              ? "ERREI -1"
+                              : "BRANCO 0"}
+                          </span>
+                          <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">
+                            {err.review_stage}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="text-zinc-300">
+                        <strong className="text-rose-300">Veneno:</strong>{" "}
+                        {err.poison_assertion}
+                      </p>
+
+                      {revealed ? (
+                        <div className="space-y-2.5 border-t border-zinc-800 pt-2">
+                          <p className="text-emerald-200">
+                            <strong className="text-emerald-400">
+                              Regra de Ouro:
+                            </strong>{" "}
+                            {err.golden_rule}
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => {
+                                startTransition(async () => {
+                                  await quickAdvanceReviewAction(err.id, true);
+                                  router.refresh();
+                                });
+                              }}
+                              className="rounded-lg bg-emerald-500/20 py-1.5 font-semibold text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+                            >
+                              Acertei (Avançar)
+                            </button>
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => {
+                                startTransition(async () => {
+                                  await quickAdvanceReviewAction(err.id, false);
+                                  router.refresh();
+                                });
+                              }}
+                              className="rounded-lg bg-rose-500/20 py-1.5 font-semibold text-rose-300 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
+                            >
+                              Errei (Reset 24h)
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setRevealedErrorIds((prev) => {
+                              const next = new Set(prev);
+                              next.add(err.id);
+                              return next;
+                            })
+                          }
+                          className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-sky-400 hover:underline"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Revelar Regra de Ouro</span>
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          {/* Caso Rápido do Dia [PONTE INTERDISCIPLINAR] */}
+          <section className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5">
+            <div className="flex items-center gap-2 text-amber-300">
+              <GitBranch className="h-4 w-4" />
+              <h2 className="text-sm font-semibold">
+                Caso Rápido · Ponte Interdisciplinar
+              </h2>
+            </div>
+            {bridgeTopic ? (
+              <div className="mt-2 space-y-2 text-xs">
+                <p className="font-semibold text-zinc-100">
+                  {bridgeTopic.discipline} — {bridgeTopic.topic}
+                </p>
+                <p className="text-zinc-400">
+                  Tema híbrido de alta pontuação. Treine 2 itens interdisciplinares
+                  ou um estudo de caso de 30 linhas.
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link
+                    href={`/bateria?topicId=${bridgeTopic.id}`}
+                    className="rounded-lg bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-200 ring-1 ring-amber-500/30 hover:bg-amber-500/30"
+                  >
+                    Micro-Bateria Híbrida
+                  </Link>
+                  <Link
+                    href={`/discursiva?topicId=${bridgeTopic.id}`}
+                    className="rounded-lg bg-zinc-900 px-3 py-1.5 font-medium text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+                  >
+                    Arena Discursiva (30 linhas)
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-zinc-400">
+                Marque tópicos híbridos com{" "}
+                <strong>[PONTE INTERDISCIPLINAR]</strong> em{" "}
+                <Link href="/edital" className="text-amber-300 hover:underline">
+                  /edital
+                </Link>{" "}
+                para treinar cenários práticos aqui.
+              </p>
+            )}
+          </section>
+
+          {/* Sessões Registradas Hoje */}
+          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-zinc-400" />
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Sessões Registradas Hoje ({todaySessions.length})
+              </h2>
+            </div>
+            {todaySessions.length === 0 ? (
+              <p className="mt-2 text-xs text-zinc-500">
+                Nenhuma sessão salva hoje ainda. Inicie o timer para registrar
+                suas horas líquidas.
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-xs">
+                {todaySessions.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between rounded-lg bg-zinc-950/70 px-3 py-2 ring-1 ring-zinc-800/80"
+                  >
+                    <div>
+                      <span className="font-semibold text-zinc-200">
+                        {BLOCK_LABELS[s.block_code].short}
+                      </span>
+                      {s.notes && (
+                        <p className="text-[11px] text-zinc-500">{s.notes}</p>
+                      )}
+                    </div>
+                    <span className="font-mono font-bold text-emerald-300">
+                      +{s.actual_minutes} min
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}

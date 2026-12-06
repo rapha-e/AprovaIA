@@ -1,17 +1,50 @@
-import { ModuleStub } from "@/components/module-stub";
+import { getExecutionMode } from "@/lib/ai-router";
+import { getAuthAndActivePlan } from "@/lib/supabase/active-plan";
+import { createClient } from "@/lib/supabase/server";
+import type { QuestionDrill, SyllabusTopic } from "@/types/database";
+import { BateriaClient } from "./bateria-client";
 
-export default function BateriaPage() {
+export default async function BateriaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ topicId?: string }>;
+}) {
+  const { topicId } = await searchParams;
+  const { userId, activePlan } = await getAuthAndActivePlan();
+  const supabase = await createClient();
+  const aiMode = getExecutionMode();
+
+  let topics: SyllabusTopic[] = [];
+  let recentDrills: QuestionDrill[] = [];
+
+  if (supabase && userId && activePlan) {
+    const [tRes, dRes] = await Promise.all([
+      supabase
+        .from("syllabus_topics")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("discipline", { ascending: true }),
+      supabase
+        .from("question_drills")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("created_at", { ascending: false })
+        .limit(12),
+    ]);
+
+    topics = (tRes.data ?? []) as SyllabusTopic[];
+    recentDrills = (dRes.data ?? []) as QuestionDrill[];
+  }
+
   return (
-    <ModuleStub
-      sprintDay="Dia 5 da Sprint"
-      title="Micro-Baterias IA & Termômetro Semafórico"
-      description="Validação de fixação pós-bloco (5 a 10 questões inéditas no padrão da banca) com cálculo imediato de Nota Líquida e atualização automática do termômetro."
-      capabilities={[
-        "Cache-First em generated_questions para evitar regeneração desnecessária de questões.",
-        "Botões Certo, Errado e Deixar em Branco calibrados pelo penalty_factor da banca.",
-        "Atualização automática do termômetro do tópico (VERDE >= 80%, AMARELO 60–79%, VERMELHO < 60%).",
-        "Envio automático de erros e dúvidas para o Caderno de Erros com Veneno da Assertiva e Regra de Ouro.",
-      ]}
+    <BateriaClient
+      activePlan={activePlan}
+      topics={topics}
+      recentDrills={recentDrills}
+      initialTopicId={topicId}
+      aiMode={aiMode}
     />
   );
 }

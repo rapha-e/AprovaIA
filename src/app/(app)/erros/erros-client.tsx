@@ -1,0 +1,549 @@
+"use client";
+
+import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  Archive,
+  CheckCircle2,
+  Clock,
+  Eye,
+  Plus,
+  RotateCcw,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import type {
+  ErrorNotebookEntry,
+  ErrorOutcomeType,
+  ErrorRootCause,
+  ReviewStage,
+  StudyPlan,
+  SyllabusTopic,
+} from "@/types/database";
+import {
+  advanceErrorReviewAction,
+  createErrorEntryAction,
+  deleteErrorEntryAction,
+} from "./actions";
+
+type StageFilter = "DUE_NOW" | ReviewStage | "ALL";
+
+const CAUSE_LABELS: Record<ErrorRootCause, string> = {
+  BASE: "Falta de Base",
+  PEGADINHA_LITERALIDADE: "Pegadinha / Literalidade",
+  ATENCAO: "Atenção / Leitura",
+};
+
+export function ErrosClient({
+  activePlan,
+  entries,
+  topics,
+}: {
+  activePlan: StudyPlan | null;
+  entries: ErrorNotebookEntry[];
+  topics: SyllabusTopic[];
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const [stageFilter, setStageFilter] = useState<StageFilter>("DUE_NOW");
+  const [outcomeFilter, setOutcomeFilter] = useState<"ALL" | ErrorOutcomeType>(
+    "ALL"
+  );
+  const [search, setSearch] = useState("");
+  const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
+
+  // Form Novo Erro
+  const [showAdd, setShowAdd] = useState(false);
+  const [discipline, setDiscipline] = useState(topics[0]?.discipline ?? "");
+  const [topicId, setTopicId] = useState("");
+  const [outcomeType, setOutcomeType] = useState<ErrorOutcomeType>(
+    "ERREI_COM_PENALIDADE"
+  );
+  const [rootCause, setRootCause] = useState<ErrorRootCause>(
+    "PEGADINHA_LITERALIDADE"
+  );
+  const [poisonAssertion, setPoisonAssertion] = useState("");
+  const [goldenRule, setGoldenRule] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const nowMs = Date.now();
+
+  const stats = useMemo(() => {
+    const dueNow = entries.filter(
+      (e) =>
+        e.review_stage !== "ARCHIVED" &&
+        new Date(e.next_review_at).getTime() <= nowMs
+    ).length;
+    const penaltyActive = entries.filter(
+      (e) =>
+        e.review_stage !== "ARCHIVED" &&
+        e.outcome_type === "ERREI_COM_PENALIDADE"
+    ).length;
+    const blankActive = entries.filter(
+      (e) =>
+        e.review_stage !== "ARCHIVED" && e.outcome_type === "BRANCO_OU_DUVIDA"
+    ).length;
+    const archived = entries.filter(
+      (e) => e.review_stage === "ARCHIVED"
+    ).length;
+    return { dueNow, penaltyActive, blankActive, archived };
+  }, [entries, nowMs]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (stageFilter === "DUE_NOW") {
+        if (
+          e.review_stage === "ARCHIVED" ||
+          new Date(e.next_review_at).getTime() > nowMs
+        ) {
+          return false;
+        }
+      } else if (stageFilter !== "ALL" && e.review_stage !== stageFilter) {
+        return false;
+      }
+
+      if (outcomeFilter !== "ALL" && e.outcome_type !== outcomeFilter) {
+        return false;
+      }
+
+      if (q) {
+        const hay =
+          `${e.discipline} ${e.poison_assertion} ${e.golden_rule}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [entries, stageFilter, outcomeFilter, search, nowMs]);
+
+  if (!activePlan) {
+    return (
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-8 text-center">
+        <AlertTriangle className="mx-auto h-8 w-8 text-amber-400" />
+        <h1 className="mt-3 text-lg font-bold text-zinc-100">
+          Nenhum plano ativo configurado
+        </h1>
+        <p className="mt-1 text-sm text-zinc-400">
+          Configure seu concurso no Onboarding para usar o Caderno de Erros
+          24h/7d/30d.
+        </p>
+        <Link
+          href="/onboarding"
+          className="mt-4 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-xs font-semibold text-zinc-950"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>Ir para Onboarding</span>
+        </Link>
+      </div>
+    );
+  }
+
+  function handleAddError(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activePlan) return;
+    setFormError(null);
+
+    startTransition(async () => {
+      const res = await createErrorEntryAction({
+        planId: activePlan.id,
+        topicId: topicId || null,
+        discipline,
+        outcomeType,
+        rootCause,
+        poisonAssertion,
+        goldenRule,
+      });
+
+      if (res.error) {
+        setFormError(res.error);
+        return;
+      }
+
+      setPoisonAssertion("");
+      setGoldenRule("");
+      setShowAdd(false);
+      router.refresh();
+    });
+  }
+
+  function handleReview(errorId: string, wasCorrect: boolean) {
+    startTransition(async () => {
+      await advanceErrorReviewAction(errorId, wasCorrect);
+      setRevealedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(errorId);
+        return next;
+      });
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Cabeçalho */}
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 pb-5">
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/10 px-2.5 py-1 text-xs font-medium text-rose-300 ring-1 ring-rose-500/25">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            Ciclo Espaçado 24h → 7d → 30d → Arquivar
+          </span>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-100">
+            Caderno de Erros Calibrado
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            Priorize zerar cards <strong>ERREI -1</strong> (excesso de
+            confiança) nos 30 minutos do Bloco C.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowAdd((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Registrar Erro / Dúvida</span>
+        </button>
+      </div>
+
+      {/* KPIs */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-amber-400">
+            Vencidos Hoje
+          </p>
+          <p className="mt-1 text-2xl font-bold text-amber-300">
+            {stats.dueNow}
+          </p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-rose-400">
+            ERREI -1 Ativos
+          </p>
+          <p className="mt-1 text-2xl font-bold text-rose-300">
+            {stats.penaltyActive}
+          </p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-sky-400">
+            BRANCO 0 Ativos
+          </p>
+          <p className="mt-1 text-2xl font-bold text-sky-300">
+            {stats.blankActive}
+          </p>
+        </div>
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4">
+          <p className="text-[11px] uppercase tracking-wider text-emerald-400">
+            Consolidados (30d+)
+          </p>
+          <p className="mt-1 text-2xl font-bold text-emerald-300">
+            {stats.archived}
+          </p>
+        </div>
+      </div>
+
+      {/* Formulário Rápido */}
+      {showAdd && (
+        <form
+          onSubmit={handleAddError}
+          className="space-y-4 rounded-xl border border-emerald-500/30 bg-zinc-900/60 p-5"
+        >
+          <h2 className="text-sm font-semibold text-zinc-100">
+            Novo Registro (Log de Auditoria Enxuto)
+          </h2>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            <select
+              value={topicId}
+              onChange={(e) => {
+                setTopicId(e.target.value);
+                const found = topics.find((t) => t.id === e.target.value);
+                if (found) setDiscipline(found.discipline);
+              }}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            >
+              <option value="">Tópico do edital (opcional)</option>
+              {topics.map((t) => (
+                <option key={t.id} value={t.id}>
+                  [{t.discipline}] {t.topic}
+                </option>
+              ))}
+            </select>
+
+            <input
+              type="text"
+              required
+              value={discipline}
+              onChange={(e) => setDiscipline(e.target.value)}
+              placeholder="Disciplina"
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+
+            <select
+              value={outcomeType}
+              onChange={(e) =>
+                setOutcomeType(e.target.value as ErrorOutcomeType)
+              }
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            >
+              <option value="ERREI_COM_PENALIDADE">
+                [ERREI -1] Perda de ponto líquido
+              </option>
+              <option value="BRANCO_OU_DUVIDA">
+                [BRANCO 0] Deixei em branco ou chutei
+              </option>
+            </select>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-3">
+            <select
+              value={rootCause}
+              onChange={(e) => setRootCause(e.target.value as ErrorRootCause)}
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            >
+              <option value="PEGADINHA_LITERALIDADE">
+                Causa: Pegadinha / Literalidade
+              </option>
+              <option value="BASE">Causa: Falta de Base</option>
+              <option value="ATENCAO">Causa: Atenção / Leitura</option>
+            </select>
+            <input
+              type="text"
+              required
+              value={poisonAssertion}
+              onChange={(e) => setPoisonAssertion(e.target.value)}
+              placeholder="O Veneno da Assertiva (ex.: banca trocou 'reconhecimento' por 'isolamento')"
+              className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-zinc-100 md:col-span-2"
+            />
+          </div>
+
+          <textarea
+            rows={3}
+            required
+            value={goldenRule}
+            onChange={(e) => setGoldenRule(e.target.value)}
+            placeholder="Regra de Ouro (máx. 3 linhas): resposta direta, comando real ou artigo de lei corrigido."
+            className="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3 text-xs text-zinc-100"
+          />
+
+          {formError && (
+            <p className="text-xs text-rose-300">{formError}</p>
+          )}
+
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAdd(false)}
+              className="rounded-lg px-3 py-1.5 text-xs text-zinc-400"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={isPending}
+              className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+            >
+              Salvar no Ciclo 24H
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Abas de Estágio + Filtros */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: "DUE_NOW", label: `Vencidos Hoje (${stats.dueNow})` },
+              { id: "24H", label: "24h" },
+              { id: "7D", label: "7 dias" },
+              { id: "30D", label: "30 dias" },
+              { id: "ARCHIVED", label: "Arquivados" },
+              { id: "ALL", label: "Todos" },
+            ] as { id: StageFilter; label: string }[]
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStageFilter(tab.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                stageFilter === tab.id
+                  ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40"
+                  : "bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-zinc-500" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar card..."
+              className="rounded-lg border border-zinc-800 bg-zinc-950 py-1.5 pl-8 pr-3 text-xs text-zinc-100"
+            />
+          </div>
+          <select
+            value={outcomeFilter}
+            onChange={(e) =>
+              setOutcomeFilter(e.target.value as "ALL" | ErrorOutcomeType)
+            }
+            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-200"
+          >
+            <option value="ALL">Todos os saldos</option>
+            <option value="ERREI_COM_PENALIDADE">Só ERREI -1</option>
+            <option value="BRANCO_OU_DUVIDA">Só BRANCO 0</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Lista de Cards */}
+      {filtered.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-zinc-800 p-10 text-center text-sm text-zinc-500">
+          {stageFilter === "DUE_NOW"
+            ? "Parabéns! Fila de revisão vencida zerada no momento."
+            : "Nenhum card encontrado neste filtro."}
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {filtered.map((card) => {
+            const revealed =
+              revealedIds.has(card.id) || card.review_stage === "ARCHIVED";
+            const nextDate = new Date(card.next_review_at).toLocaleDateString(
+              "pt-BR"
+            );
+
+            return (
+              <div
+                key={card.id}
+                className="flex flex-col justify-between space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                          card.outcome_type === "ERREI_COM_PENALIDADE"
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-amber-500/20 text-amber-300"
+                        }`}
+                      >
+                        {card.outcome_type === "ERREI_COM_PENALIDADE"
+                          ? "ERREI -1"
+                          : "BRANCO 0"}
+                      </span>
+                      <span className="rounded bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-200">
+                        {card.review_stage}
+                      </span>
+                      <span className="text-[11px] text-zinc-400">
+                        {CAUSE_LABELS[card.root_cause]}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      title="Excluir card"
+                      disabled={isPending}
+                      onClick={() => {
+                        startTransition(async () => {
+                          await deleteErrorEntryAction(card.id);
+                          router.refresh();
+                        });
+                      }}
+                      className="rounded p-1 text-zinc-500 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">
+                    {card.discipline}
+                  </p>
+
+                  <div className="rounded-lg bg-zinc-950/80 p-3 text-xs text-zinc-200 ring-1 ring-zinc-800/80">
+                    <span className="font-semibold text-rose-300">
+                      Veneno / Gatilho:{" "}
+                    </span>
+                    {card.poison_assertion}
+                  </div>
+
+                  {revealed ? (
+                    <div className="rounded-lg bg-emerald-500/5 p-3 text-xs text-emerald-100 ring-1 ring-emerald-500/25">
+                      <span className="font-semibold text-emerald-400">
+                        Regra de Ouro:{" "}
+                      </span>
+                      {card.golden_rule}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setRevealedIds((prev) => {
+                          const next = new Set(prev);
+                          next.add(card.id);
+                          return next;
+                        })
+                      }
+                      className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-zinc-700 py-2.5 text-xs font-semibold text-sky-300 hover:border-sky-500/50 hover:bg-sky-500/5"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Tente responder em voz alta e clique para revelar</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-3 text-[11px]">
+                  <span className="inline-flex items-center gap-1 text-zinc-500">
+                    {card.review_stage === "ARCHIVED" ? (
+                      <>
+                        <Archive className="h-3.5 w-3.5 text-emerald-400" />
+                        <span>Consolidado ({card.consecutive_hits} acertos)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="h-3.5 w-3.5" />
+                        <span>Próxima revisão: {nextDate}</span>
+                      </>
+                    )}
+                  </span>
+
+                  {card.review_stage !== "ARCHIVED" && revealed && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleReview(card.id, false)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2.5 py-1 font-semibold text-rose-200 ring-1 ring-rose-500/40 hover:bg-rose-500/30"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>Errei (24h)</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => handleReview(card.id, true)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 font-semibold text-emerald-200 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>Acertei (Avançar)</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,17 +1,56 @@
-import { ModuleStub } from "@/components/module-stub";
+import { getExecutionMode } from "@/lib/ai-router";
+import { getAuthAndActivePlan } from "@/lib/supabase/active-plan";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  BancaDnaProfile,
+  PastExamQuestion,
+  SyllabusTopic,
+} from "@/types/database";
+import { CorpusClient } from "./corpus-client";
 
-export default function CorpusPage() {
+export default async function CorpusPage() {
+  const { userId, activePlan } = await getAuthAndActivePlan();
+  const supabase = await createClient();
+  const aiMode = getExecutionMode();
+
+  let questions: PastExamQuestion[] = [];
+  let dnaProfiles: BancaDnaProfile[] = [];
+  let topics: SyllabusTopic[] = [];
+
+  if (supabase && userId && activePlan) {
+    const [qRes, dnaRes, tRes] = await Promise.all([
+      supabase
+        .from("past_exam_questions")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("banca_dna_profiles")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("discipline", { ascending: true }),
+      supabase
+        .from("syllabus_topics")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("discipline", { ascending: true }),
+    ]);
+
+    questions = (qRes.data ?? []) as PastExamQuestion[];
+    dnaProfiles = (dnaRes.data ?? []) as BancaDnaProfile[];
+    topics = (tRes.data ?? []) as SyllabusTopic[];
+  }
+
   return (
-    <ModuleStub
-      sprintDay="Dia 3 da Sprint"
-      title="Corpus de Provas & DNA da Banca"
-      description="Ingestão de provas anteriores com gabarito definitivo para mapear o 80/20 de incidência e extrair a assinatura sintática da organizadora."
-      capabilities={[
-        "Upload/cola de questões anteriores + gabarito oficial com revisão rápida antes de salvar no corpus.",
-        "Cálculo de incidência real por disciplina e tópico no edital verticalizado.",
-        "Geração/importação do banca_dna_profiles (fontes primárias, padrões de pegadinha e estilo de enunciado).",
-        "Fornecimento de até 3 exemplos reais (few-shot podado) para calibrar as micro-baterias pós-estudo.",
-      ]}
+    <CorpusClient
+      activePlan={activePlan}
+      questions={questions}
+      dnaProfiles={dnaProfiles}
+      topics={topics}
+      aiMode={aiMode}
     />
   );
 }

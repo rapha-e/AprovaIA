@@ -4,10 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import {
   buildManualGoogleAiProPrompt,
   executeAiTask,
+  type InlineFilePart,
 } from "@/lib/ai-router";
 import type { ParseSyllabusOutputSchema } from "@/lib/ai-schemas";
 
 type ParseSyllabusOutput = z.infer<typeof ParseSyllabusOutputSchema>;
+
+const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB (seguro para Vercel Serverless)
 
 const RequestSchema = z.object({
   planId: z.string().uuid(),
@@ -35,22 +38,77 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
     }
 
-    const body = RequestSchema.parse(await request.json());
+    const contentType = request.headers.get("content-type") ?? "";
+    let body: z.infer<typeof RequestSchema>;
+    let inlineFile: InlineFilePart | undefined;
+
+    if (contentType.includes("multipart/form-data")) {
+      const formData = await request.formData();
+      body = RequestSchema.parse({
+        planId: String(formData.get("planId") ?? ""),
+        examTitle: String(formData.get("examTitle") ?? ""),
+        bancaName: String(formData.get("bancaName") ?? ""),
+        rawSyllabusText: String(formData.get("rawSyllabusText") ?? ""),
+        manualJsonInput:
+          formData.get("manualJsonInput") !== null
+            ? String(formData.get("manualJsonInput"))
+            : undefined,
+      });
+
+      const file = formData.get("pdfFile");
+      if (file instanceof File && file.size > 0) {
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+          return NextResponse.json(
+            { error: "Envie um arquivo no formato PDF (.pdf)." },
+            { status: 400 }
+          );
+        }
+        if (file.size > MAX_PDF_BYTES) {
+          return NextResponse.json(
+            {
+              error:
+                "O PDF excede 4 MB (limite de upload da Vercel). Extraia apenas as páginas do Conteúdo Programático ou cole o texto abaixo.",
+            },
+            { status: 400 }
+          );
+        }
+
+        const buffer = Buffer.from(await file.arrayBuffer());
+        inlineFile = {
+          mimeType: "application/pdf",
+          dataBase64: buffer.toString("base64"),
+        };
+      }
+    } else {
+      body = RequestSchema.parse(await request.json());
+    }
+
+    if (!inlineFile && !body.rawSyllabusText?.trim() && !body.manualJsonInput?.trim()) {
+      return NextResponse.json(
+        { error: "Envie o PDF do edital, cole o texto do conteúdo programático ou informe o JSON." },
+        { status: 400 }
+      );
+    }
 
     const prompt = buildManualGoogleAiProPrompt(
       "PARSE_SYLLABUS",
       [
         `Concurso / Cargo: ${body.examTitle}`,
         `Banca Organizadora: ${body.bancaName}`,
-        "Verticalize o edital abaixo em tópicos objetivos.",
+        inlineFile
+          ? "Extraia e verticalize TODOS os tópicos do CONTEÚDO PROGRAMÁTICO presentes no PDF do edital anexado para o cargo informado acima (ignore normas administrativas de inscrição, cronograma ou outros cargos)."
+          : "Verticalize o conteúdo programático do edital colado abaixo em tópicos objetivos.",
         "Regras:",
         "- Classifique cada tópico em area: 'ESPECIFICO' (conhecimentos específicos do cargo) ou 'BASICO_JURIDICO' (básicas, português, raciocínio lógico, estatística, direito, legislação).",
         "- Defina priority ('ALTA', 'MEDIA', 'BAIXA') conforme peso típico e incidência da banca.",
-        "- Marque is_cross_domain_bridge: true nos tópicos híbridos que cruzam técnica da área + norma/legislação (ex.: cadeia de custódia digital + CPP, interceptação telemática, crimes cibernéticos).",
-        "",
-        "TEXTO DO EDITAL:",
-        (body.rawSyllabusText ?? "").slice(0, 18000),
-      ].join("\n"),
+        "- Marque is_cross_domain_bridge: true nos tópicos híbridos que cruzam técnica da área + norma/legislação (ex.: cadeia de custódia digital + CPP, interceptação telemática, crimes cibernéticos, Marco Civil/LGPD).",
+        "- Agrupe de forma limpa (entre 15 e 60 tópicos bem estruturados, colocando detalhes em subtopic).",
+        body.rawSyllabusText?.trim()
+          ? `\nTEXTO ADICIONAL DO EDITAL:\n${body.rawSyllabusText.slice(0, 20000)}`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n"),
       {
         topics: [
           {
@@ -78,6 +136,7 @@ export async function POST(request: Request) {
       userId: user.id,
       planId: body.planId,
       prompt,
+      inlineFile,
       manualJsonInput: body.manualJsonInput,
     });
 
@@ -92,7 +151,7 @@ export async function POST(request: Request) {
     const topics = result.data?.topics ?? [];
     if (topics.length === 0) {
       return NextResponse.json(
-        { error: "Nenhum tópico encontrado no JSON." },
+        { error: "Nenhum tópico encontrado na resposta." },
         { status: 400 }
       );
     }
@@ -123,6 +182,7 @@ export async function POST(request: Request) {
       status: "OK",
       insertedCount: inserted?.length ?? rows.length,
       modelTier: result.modelTier,
+      modelName: result.modelName,
       estimatedCostUsd: result.estimatedCostUsd,
     });
   } catch (err) {

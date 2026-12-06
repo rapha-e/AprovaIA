@@ -15,6 +15,8 @@ import {
   Layers,
   ShieldCheck,
   Sparkles,
+  Upload,
+  X,
 } from "lucide-react";
 import { calculateBlockMinutes } from "@/lib/mentor-engine";
 import type { StudyPlan } from "@/types/database";
@@ -77,6 +79,7 @@ export function OnboardingWizard({
 
   // Etapa 2 — Edital Verticalizado
   const [rawSyllabus, setRawSyllabus] = useState("");
+  const [syllabusPdfFile, setSyllabusPdfFile] = useState<File | null>(null);
   const [syllabusPrompt, setSyllabusPrompt] = useState<string | null>(null);
   const [syllabusJson, setSyllabusJson] = useState("");
   const [syllabusStatus, setSyllabusStatus] = useState<{
@@ -177,17 +180,33 @@ export function OnboardingWizard({
     setSyllabusStatus(null);
 
     try {
-      const res = await fetch("/api/ai/parse-syllabus", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planId: activePlan.id,
-          examTitle: activePlan.title,
-          bancaName: activePlan.banca_name,
-          rawSyllabusText: rawSyllabus,
-          manualJsonInput: withManualJson ? syllabusJson : undefined,
-        }),
-      });
+      let res: Response;
+
+      if (syllabusPdfFile && !withManualJson) {
+        const formData = new FormData();
+        formData.append("planId", activePlan.id);
+        formData.append("examTitle", activePlan.title);
+        formData.append("bancaName", activePlan.banca_name);
+        formData.append("rawSyllabusText", rawSyllabus);
+        formData.append("pdfFile", syllabusPdfFile);
+
+        res = await fetch("/api/ai/parse-syllabus", {
+          method: "POST",
+          body: formData,
+        });
+      } else {
+        res = await fetch("/api/ai/parse-syllabus", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            planId: activePlan.id,
+            examTitle: activePlan.title,
+            bancaName: activePlan.banca_name,
+            rawSyllabusText: rawSyllabus,
+            manualJsonInput: withManualJson ? syllabusJson : undefined,
+          }),
+        });
+      }
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Erro ao processar edital.");
@@ -579,8 +598,8 @@ export function OnboardingWizard({
                 Verticalizar Edital ({activePlan?.title ?? "Salve a Etapa 1"})
               </h2>
               <p className="text-xs text-stone-600">
-                Cole o conteúdo programático do edital. No modo Google AI Pro,
-                geramos o prompt pronto para custo zero de API.
+                Suba o arquivo <strong>PDF do edital</strong> (até 4 MB) ou cole
+                o texto do conteúdo programático abaixo.
               </p>
             </div>
             <button
@@ -592,28 +611,93 @@ export function OnboardingWizard({
             </button>
           </div>
 
+          {/* Upload de PDF do Edital */}
+          <div className="rounded-xl border border-dashed border-stone-300 bg-[#FAF9F6] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+                  <Upload className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-stone-900">
+                    {syllabusPdfFile
+                      ? syllabusPdfFile.name
+                      : "Enviar PDF do Edital (leitura nativa pela Gemini IA)"}
+                  </p>
+                  <p className="text-[11px] text-stone-500">
+                    {syllabusPdfFile
+                      ? `${(syllabusPdfFile.size / (1024 * 1024)).toFixed(2)} MB pronto para verticalização`
+                      : "Formato .pdf até 4 MB · O Gemini extrai automaticamente o conteúdo programático do cargo."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {syllabusPdfFile && (
+                  <button
+                    type="button"
+                    onClick={() => setSyllabusPdfFile(null)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-rose-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>Remover</span>
+                  </button>
+                )}
+                <label className="cursor-pointer rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F5F3EE]">
+                  <span>{syllabusPdfFile ? "Trocar PDF" : "Selecionar PDF"}</span>
+                  <input
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      if (!file) return;
+                      if (file.size > 4 * 1024 * 1024) {
+                        setSyllabusStatus({
+                          type: "error",
+                          text: "O PDF ultrapassa 4 MB (limite de upload da Vercel). Extraia as páginas do Conteúdo Programático ou cole o texto abaixo.",
+                        });
+                        return;
+                      }
+                      setSyllabusStatus(null);
+                      setSyllabusPdfFile(file);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
           <textarea
             rows={7}
             value={rawSyllabus}
             onChange={(e) => setRawSyllabus(e.target.value)}
-            placeholder="Cole aqui os tópicos do edital (Conhecimentos Básicos e Específicos)..."
+            placeholder="Ou cole aqui os tópicos do edital (Conhecimentos Básicos e Específicos)..."
             className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
           />
 
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              disabled={syllabusLoading || !activePlan}
+              disabled={
+                syllabusLoading ||
+                !activePlan ||
+                (!syllabusPdfFile && !rawSyllabus.trim())
+              }
               onClick={() => handleProcessSyllabus(false)}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
             >
               <Sparkles className="h-4 w-4" />
               <span>
                 {syllabusLoading
-                  ? "Processando..."
+                  ? syllabusPdfFile
+                    ? "Lendo PDF e Verticalizando..."
+                    : "Processando..."
                   : aiMode === "manual_google_ai_pro"
                     ? "Gerar Prompt para Google AI Pro"
-                    : "Verticalizar com Gemini API (Tier 1)"}
+                    : syllabusPdfFile
+                      ? "Ler PDF e Verticalizar com Gemini IA"
+                      : "Verticalizar com Gemini API (Tier 1)"}
               </span>
             </button>
           </div>

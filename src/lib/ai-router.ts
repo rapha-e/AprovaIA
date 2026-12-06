@@ -5,6 +5,7 @@ import type { AITaskType, ModelTier } from "@/types/database";
 export interface RoutePolicy {
   tier: Exclude<ModelTier, "MANUAL_GOOGLE_AI_PRO">;
   model: string;
+  fallbackModels: string[];
   maxOutputTokens: number;
   temperature: number;
   inputCostPer1MUsd: number;
@@ -12,11 +13,19 @@ export interface RoutePolicy {
   description: string;
 }
 
+export interface InlineFilePart {
+  mimeType: string;
+  dataBase64: string;
+}
+
 function getTierModels() {
   return {
-    TIER_1_FAST: process.env.GEMINI_MODEL_TIER_1 ?? "gemini-2.5-flash-lite",
-    TIER_2_REASONING: process.env.GEMINI_MODEL_TIER_2 ?? "gemini-2.5-pro",
-    TIER_3_CRITICAL: process.env.GEMINI_MODEL_TIER_3 ?? "gemini-2.5-pro",
+    TIER_1_FAST:
+      process.env.GEMINI_MODEL_TIER_1?.trim() || "gemini-3.5-flash-lite",
+    TIER_2_REASONING:
+      process.env.GEMINI_MODEL_TIER_2?.trim() || "gemini-2.5-pro",
+    TIER_3_CRITICAL:
+      process.env.GEMINI_MODEL_TIER_3?.trim() || "gemini-2.5-pro",
   };
 }
 
@@ -31,7 +40,8 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
       return {
         tier: "TIER_1_FAST",
         model: models.TIER_1_FAST,
-        maxOutputTokens: taskType === "PARSE_SYLLABUS" ? 4096 : 2048,
+        fallbackModels: ["gemini-3.5-flash-lite", "gemini-2.5-flash"],
+        maxOutputTokens: taskType === "PARSE_SYLLABUS" ? 8192 : 3072,
         temperature: 0.2,
         inputCostPer1MUsd: 0.1,
         outputCostPer1MUsd: 0.4,
@@ -44,7 +54,8 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
       return {
         tier: "TIER_2_REASONING",
         model: models.TIER_2_REASONING,
-        maxOutputTokens: 3072,
+        fallbackModels: ["gemini-2.5-flash", "gemini-3.5-flash-lite"],
+        maxOutputTokens: 4096,
         temperature: 0.3,
         inputCostPer1MUsd: 1.25,
         outputCostPer1MUsd: 5.0,
@@ -56,7 +67,8 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
       return {
         tier: "TIER_3_CRITICAL",
         model: models.TIER_3_CRITICAL,
-        maxOutputTokens: 3072,
+        fallbackModels: ["gemini-2.5-flash", "gemini-3.5-flash-lite"],
+        maxOutputTokens: 4096,
         temperature: 0.25,
         inputCostPer1MUsd: 1.25,
         outputCostPer1MUsd: 5.0,
@@ -66,8 +78,8 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
 }
 
 export function getExecutionMode(): "manual_google_ai_pro" | "gemini_api" {
-  const mode = process.env.AI_EXECUTION_MODE;
-  if (mode === "gemini_api" && process.env.GEMINI_API_KEY) {
+  const mode = process.env.AI_EXECUTION_MODE?.trim();
+  if (mode === "gemini_api" && process.env.GEMINI_API_KEY?.trim()) {
     return "gemini_api";
   }
   return "manual_google_ai_pro";
@@ -153,11 +165,71 @@ async function logAiUsage(params: {
   }
 }
 
+async function callGeminiWithFallback(params: {
+  apiKey: string;
+  candidateModels: string[];
+  prompt: string;
+  inlineFile?: InlineFilePart;
+  temperature: number;
+  maxOutputTokens: number;
+}) {
+  const uniqueModels = Array.from(new Set(params.candidateModels));
+  let lastErrorText = "";
+  let lastStatus = 500;
+
+  const parts: Record<string, unknown>[] = [{ text: params.prompt }];
+  if (params.inlineFile) {
+    parts.push({
+      inlineData: {
+        mimeType: params.inlineFile.mimeType,
+        data: params.inlineFile.dataBase64,
+      },
+    });
+  }
+
+  for (const model of uniqueModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(params.apiKey)}`;
+
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts }],
+        generationConfig: {
+          temperature: params.temperature,
+          maxOutputTokens: params.maxOutputTokens,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+
+    if (response.ok) {
+      const payload = await response.json();
+      return { payload, usedModel: model };
+    }
+
+    lastStatus = response.status;
+    lastErrorText = await response.text();
+
+    // Se o modelo foi descontinuado/404, tenta o próximo da fila de fallback
+    if (response.status === 404) {
+      continue;
+    }
+
+    throw new Error(`Erro na Gemini API (${response.status}): ${lastErrorText}`);
+  }
+
+  throw new Error(
+    `Erro na Gemini API (${lastStatus}) em todos os modelos candidatos (${uniqueModels.join(", ")}): ${lastErrorText}`
+  );
+}
+
 export interface ExecuteAiTaskParams<T> {
   taskType: AITaskType;
   userId: string;
   planId?: string | null;
   prompt: string;
+  inlineFile?: InlineFilePart;
   cacheLookup?: () => Promise<T | null>;
   manualJsonInput?: string;
 }
@@ -176,7 +248,7 @@ export interface ExecuteAiTaskResult<T> {
  * Orquestrador Central de IA do AprovaIA:
  * 1) Cache-First no Supabase
  * 2) Importação Manual (Google AI Pro — custo zero de API)
- * 3) Chamada programática Gemini API com Roteamento Inteligente por Tier
+ * 3) Chamada programática Gemini API com Roteamento Inteligente + Fallback Anti-404 + PDF nativo
  */
 export async function executeAiTask<T>(
   params: ExecuteAiTaskParams<T>
@@ -251,33 +323,21 @@ export async function executeAiTask<T>(
     };
   }
 
-  // 4. Chamada programática via Gemini Developer API
-  const apiKey = process.env.GEMINI_API_KEY;
+  // 4. Chamada programática via Gemini Developer API com fallback automático
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY não configurada para o modo gemini_api.");
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${policy.model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: params.prompt }] }],
-      generationConfig: {
-        temperature: policy.temperature,
-        maxOutputTokens: policy.maxOutputTokens,
-        responseMimeType: "application/json",
-      },
-    }),
+  const { payload, usedModel } = await callGeminiWithFallback({
+    apiKey,
+    candidateModels: [policy.model, ...policy.fallbackModels],
+    prompt: params.prompt,
+    inlineFile: params.inlineFile,
+    temperature: policy.temperature,
+    maxOutputTokens: policy.maxOutputTokens,
   });
 
-  if (!response.ok) {
-    const errText = await response.text();
-    throw new Error(`Erro na Gemini API (${response.status}): ${errText}`);
-  }
-
-  const payload = await response.json();
   const rawText: string =
     payload?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
   const inputTokens: number = payload?.usageMetadata?.promptTokenCount ?? 0;
@@ -295,7 +355,7 @@ export async function executeAiTask<T>(
     planId: params.planId,
     taskType: params.taskType,
     modelTier: policy.tier,
-    modelName: policy.model,
+    modelName: usedModel,
     inputTokens,
     outputTokens,
     cacheHit: false,
@@ -307,7 +367,7 @@ export async function executeAiTask<T>(
     data: validated,
     cacheHit: false,
     modelTier: policy.tier,
-    modelName: policy.model,
+    modelName: usedModel,
     estimatedCostUsd,
   };
 }

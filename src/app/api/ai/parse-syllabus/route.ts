@@ -16,6 +16,7 @@ const RequestSchema = z.object({
   planId: z.string().uuid(),
   examTitle: z.string().min(2),
   bancaName: z.string().min(2),
+  sourceMode: z.enum(["edital", "pre_edital_curso"]).default("edital"),
   rawSyllabusText: z.string().optional(),
   manualJsonInput: z.string().optional(),
 });
@@ -48,6 +49,7 @@ export async function POST(request: Request) {
         planId: String(formData.get("planId") ?? ""),
         examTitle: String(formData.get("examTitle") ?? ""),
         bancaName: String(formData.get("bancaName") ?? ""),
+        sourceMode: String(formData.get("sourceMode") ?? "edital"),
         rawSyllabusText: String(formData.get("rawSyllabusText") ?? ""),
         manualJsonInput:
           formData.get("manualJsonInput") !== null
@@ -83,28 +85,47 @@ export async function POST(request: Request) {
       body = RequestSchema.parse(await request.json());
     }
 
-    if (!inlineFile && !body.rawSyllabusText?.trim() && !body.manualJsonInput?.trim()) {
+    if (
+      body.sourceMode === "edital" &&
+      !inlineFile &&
+      !body.rawSyllabusText?.trim() &&
+      !body.manualJsonInput?.trim()
+    ) {
       return NextResponse.json(
-        { error: "Envie o PDF do edital, cole o texto do conteúdo programático ou informe o JSON." },
+        {
+          error:
+            "Envie o PDF do edital, cole o texto do conteúdo programático ou mude para o modo Pré-Edital.",
+        },
         { status: 400 }
       );
     }
+
+    const modeInstruction =
+      body.sourceMode === "pre_edital_curso"
+        ? [
+            "MODO PRÉ-EDITAL (ESTUDO PELA GRADE DO CURSO — SEM EDITAL PUBLICADO / BANCA INDEFINIDA):",
+            "Monte uma grade verticalizada completa, estratégica e agnóstica de banca para preparação pré-edital do cargo informado.",
+            body.rawSyllabusText?.trim()
+              ? "Use obrigatoriamente as disciplinas/módulos do curso informados abaixo como espinha dorsal, expandindo cada disciplina em tópicos objetivos de maior recorrência histórica para esse cargo."
+              : "Como o aluno não colou a lista de matérias, gere a grade pré-edital padrão-ouro para esse cargo (cobrindo o núcleo específico + núcleo básico/jurídico mais cobrado historicamente no Brasil).",
+          ].join("\n")
+        : inlineFile
+          ? "Extraia e verticalize TODOS os tópicos do CONTEÚDO PROGRAMÁTICO presentes no PDF do edital anexado para o cargo informado acima (ignore normas administrativas de inscrição, cronograma ou outros cargos)."
+          : "Verticalize o conteúdo programático do edital colado abaixo em tópicos objetivos.";
 
     const prompt = buildManualGoogleAiProPrompt(
       "PARSE_SYLLABUS",
       [
         `Concurso / Cargo: ${body.examTitle}`,
         `Banca Organizadora: ${body.bancaName}`,
-        inlineFile
-          ? "Extraia e verticalize TODOS os tópicos do CONTEÚDO PROGRAMÁTICO presentes no PDF do edital anexado para o cargo informado acima (ignore normas administrativas de inscrição, cronograma ou outros cargos)."
-          : "Verticalize o conteúdo programático do edital colado abaixo em tópicos objetivos.",
+        modeInstruction,
         "Regras:",
         "- Classifique cada tópico em area: 'ESPECIFICO' (conhecimentos específicos do cargo) ou 'BASICO_JURIDICO' (básicas, português, raciocínio lógico, estatística, direito, legislação).",
-        "- Defina priority ('ALTA', 'MEDIA', 'BAIXA') conforme peso típico e incidência da banca.",
+        "- Defina priority ('ALTA', 'MEDIA', 'BAIXA') conforme peso típico e recorrência na carreira.",
         "- Marque is_cross_domain_bridge: true nos tópicos híbridos que cruzam técnica da área + norma/legislação (ex.: cadeia de custódia digital + CPP, interceptação telemática, crimes cibernéticos, Marco Civil/LGPD).",
-        "- Agrupe de forma limpa (entre 15 e 60 tópicos bem estruturados, colocando detalhes em subtopic).",
+        "- Agrupe de forma limpa (entre 20 e 50 tópicos bem estruturados, colocando detalhes em subtopic).",
         body.rawSyllabusText?.trim()
-          ? `\nTEXTO ADICIONAL DO EDITAL:\n${body.rawSyllabusText.slice(0, 20000)}`
+          ? `\n${body.sourceMode === "pre_edital_curso" ? "DISCIPLINAS / GRADE DO CURSO PRÉ-EDITAL:" : "TEXTO ADICIONAL DO EDITAL:"}\n${body.rawSyllabusText.slice(0, 20000)}`
           : "",
       ]
         .filter(Boolean)

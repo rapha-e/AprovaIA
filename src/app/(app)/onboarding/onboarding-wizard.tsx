@@ -27,6 +27,7 @@ import {
 } from "./actions";
 
 const BANCA_PRESETS = [
+  { name: "Pré-Edital (Banca Indefinida)", banca: "Pré-Edital (Misto)", penalty: 0.0 },
   { name: "Cebraspe (Certo/Errado)", banca: "Cebraspe", penalty: 1.0 },
   { name: "FGV (Múltipla Escolha)", banca: "FGV", penalty: 0.0 },
   { name: "FCC (Múltipla Escolha)", banca: "FCC", penalty: 0.0 },
@@ -81,7 +82,10 @@ export function OnboardingWizard({
     text: string;
   } | null>(null);
 
-  // Etapa 2 — Edital Verticalizado
+  // Etapa 2 — Edital Verticalizado ou Pré-Edital (Grade do Curso)
+  const [syllabusSourceMode, setSyllabusSourceMode] = useState<
+    "edital" | "pre_edital_curso"
+  >("pre_edital_curso");
   const [rawSyllabus, setRawSyllabus] = useState("");
   const [syllabusPdfFile, setSyllabusPdfFile] = useState<File | null>(null);
   const [syllabusPrompt, setSyllabusPrompt] = useState<string | null>(null);
@@ -186,11 +190,12 @@ export function OnboardingWizard({
     try {
       let res: Response;
 
-      if (syllabusPdfFile && !withManualJson) {
+      if (syllabusSourceMode === "edital" && syllabusPdfFile && !withManualJson) {
         const formData = new FormData();
         formData.append("planId", activePlan.id);
         formData.append("examTitle", activePlan.title);
         formData.append("bancaName", activePlan.banca_name);
+        formData.append("sourceMode", syllabusSourceMode);
         formData.append("rawSyllabusText", rawSyllabus);
         formData.append("pdfFile", syllabusPdfFile);
 
@@ -206,6 +211,7 @@ export function OnboardingWizard({
             planId: activePlan.id,
             examTitle: activePlan.title,
             bancaName: activePlan.banca_name,
+            sourceMode: syllabusSourceMode,
             rawSyllabusText: rawSyllabus,
             manualJsonInput: withManualJson ? syllabusJson : undefined,
           }),
@@ -630,11 +636,12 @@ export function OnboardingWizard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-stone-900">
-                Verticalizar Edital ({activePlan?.title ?? "Salve a Etapa 1"})
+                Grade de Estudos ({activePlan?.title ?? "Salve a Etapa 1"})
               </h2>
               <p className="text-xs text-stone-600">
-                Suba o arquivo <strong>PDF do edital</strong> (até 4 MB) ou cole
-                o texto do conteúdo programático abaixo.
+                Escolha <strong>Pré-Edital (Grade do Curso)</strong> quando o
+                edital ainda não saiu ou <strong>Edital Publicado</strong> para
+                subir o PDF oficial.
               </p>
             </div>
             <button
@@ -646,68 +653,108 @@ export function OnboardingWizard({
             </button>
           </div>
 
-          {/* Upload de PDF do Edital */}
-          <div className="rounded-xl border border-dashed border-stone-300 bg-[#FAF9F6] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
-                  <Upload className="h-4 w-4" />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-stone-900">
-                    {syllabusPdfFile
-                      ? syllabusPdfFile.name
-                      : "Enviar PDF do Edital (leitura nativa pela Gemini IA)"}
-                  </p>
-                  <p className="text-[11px] text-stone-500">
-                    {syllabusPdfFile
-                      ? `${(syllabusPdfFile.size / (1024 * 1024)).toFixed(2)} MB pronto para verticalização`
-                      : "Formato .pdf até 4 MB · O Gemini extrai automaticamente o conteúdo programático do cargo."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {syllabusPdfFile && (
-                  <button
-                    type="button"
-                    onClick={() => setSyllabusPdfFile(null)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-rose-700"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    <span>Remover</span>
-                  </button>
-                )}
-                <label className="cursor-pointer rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F5F3EE]">
-                  <span>{syllabusPdfFile ? "Trocar PDF" : "Selecionar PDF"}</span>
-                  <input
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0] ?? null;
-                      if (!file) return;
-                      if (file.size > 4 * 1024 * 1024) {
-                        setSyllabusStatus({
-                          type: "error",
-                          text: "O PDF ultrapassa 4 MB (limite de upload da Vercel). Extraia as páginas do Conteúdo Programático ou cole o texto abaixo.",
-                        });
-                        return;
-                      }
-                      setSyllabusStatus(null);
-                      setSyllabusPdfFile(file);
-                    }}
-                  />
-                </label>
-              </div>
-            </div>
+          {/* Seletor Pré-Edital vs Edital Publicado */}
+          <div className="grid grid-cols-1 gap-2 rounded-xl bg-[#F5F3EE] p-1.5 ring-1 ring-stone-200 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setSyllabusSourceMode("pre_edital_curso")}
+              className={`rounded-lg px-3 py-2 text-left text-xs transition-all ${
+                syllabusSourceMode === "pre_edital_curso"
+                  ? "bg-white font-semibold text-emerald-900 shadow-xs ring-1 ring-emerald-200"
+                  : "text-stone-600 hover:text-stone-900"
+              }`}
+            >
+              <span className="block">Pré-Edital · Grade do Curso</span>
+              <span className="text-[11px] font-normal text-stone-500">
+                Sem edital publicado / banca indefinida
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyllabusSourceMode("edital")}
+              className={`rounded-lg px-3 py-2 text-left text-xs transition-all ${
+                syllabusSourceMode === "edital"
+                  ? "bg-white font-semibold text-emerald-900 shadow-xs ring-1 ring-emerald-200"
+                  : "text-stone-600 hover:text-stone-900"
+              }`}
+            >
+              <span className="block">Edital Publicado (PDF ou Texto)</span>
+              <span className="text-[11px] font-normal text-stone-500">
+                Subir PDF oficial ou colar conteúdo programático
+              </span>
+            </button>
           </div>
 
+          {/* Upload de PDF (somente no modo Edital Publicado) */}
+          {syllabusSourceMode === "edital" && (
+            <div className="rounded-xl border border-dashed border-stone-300 bg-[#FAF9F6] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+                    <Upload className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-stone-900">
+                      {syllabusPdfFile
+                        ? syllabusPdfFile.name
+                        : "Enviar PDF do Edital (leitura nativa pela Gemini IA)"}
+                    </p>
+                    <p className="text-[11px] text-stone-500">
+                      {syllabusPdfFile
+                        ? `${(syllabusPdfFile.size / (1024 * 1024)).toFixed(2)} MB pronto para verticalização`
+                        : "Formato .pdf até 4 MB · O Gemini extrai automaticamente o conteúdo programático do cargo."}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {syllabusPdfFile && (
+                    <button
+                      type="button"
+                      onClick={() => setSyllabusPdfFile(null)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:text-rose-700"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                  <label className="cursor-pointer rounded-lg border border-stone-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-stone-800 hover:bg-[#F5F3EE]">
+                    <span>
+                      {syllabusPdfFile ? "Trocar PDF" : "Selecionar PDF"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="application/pdf,.pdf"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] ?? null;
+                        if (!file) return;
+                        if (file.size > 4 * 1024 * 1024) {
+                          setSyllabusStatus({
+                            type: "error",
+                            text: "O PDF ultrapassa 4 MB (limite de upload da Vercel). Extraia as páginas do Conteúdo Programático ou cole o texto abaixo.",
+                          });
+                          return;
+                        }
+                        setSyllabusStatus(null);
+                        setSyllabusPdfFile(file);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
           <textarea
-            rows={7}
+            rows={6}
             value={rawSyllabus}
             onChange={(e) => setRawSyllabus(e.target.value)}
-            placeholder="Ou cole aqui os tópicos do edital (Conhecimentos Básicos e Específicos)..."
+            placeholder={
+              syllabusSourceMode === "pre_edital_curso"
+                ? "Opcional: liste apenas as disciplinas do seu curso (ex.: Português, Direito Penal, Processo Penal, Criminalística, Forense Digital, Redes, Segurança, SO, Bancos de Dados, LODF...) — ou deixe em branco para a IA montar automaticamente a grade pré-edital completa para o cargo!"
+                : "Ou cole aqui os tópicos do edital (Conhecimentos Básicos e Específicos)..."
+            }
             className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
           />
 
@@ -717,7 +764,9 @@ export function OnboardingWizard({
               disabled={
                 syllabusLoading ||
                 !activePlan ||
-                (!syllabusPdfFile && !rawSyllabus.trim())
+                (syllabusSourceMode === "edital" &&
+                  !syllabusPdfFile &&
+                  !rawSyllabus.trim())
               }
               onClick={() => handleProcessSyllabus(false)}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
@@ -725,14 +774,18 @@ export function OnboardingWizard({
               <Sparkles className="h-4 w-4" />
               <span>
                 {syllabusLoading
-                  ? syllabusPdfFile
-                    ? "Lendo PDF e Verticalizando..."
-                    : "Processando..."
+                  ? syllabusSourceMode === "pre_edital_curso"
+                    ? "Montando Grade Pré-Edital..."
+                    : syllabusPdfFile
+                      ? "Lendo PDF e Verticalizando..."
+                      : "Processando..."
                   : aiMode === "manual_google_ai_pro"
                     ? "Gerar Prompt para Google AI Pro"
-                    : syllabusPdfFile
-                      ? "Ler PDF e Verticalizar com Gemini IA"
-                      : "Verticalizar com Gemini API (Tier 1)"}
+                    : syllabusSourceMode === "pre_edital_curso"
+                      ? "Gerar Grade Pré-Edital pela IA (Tier 1)"
+                      : syllabusPdfFile
+                        ? "Ler PDF e Verticalizar com Gemini IA"
+                        : "Verticalizar com Gemini API (Tier 1)"}
               </span>
             </button>
           </div>

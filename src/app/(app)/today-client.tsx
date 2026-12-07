@@ -7,9 +7,11 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Circle,
   Clock,
   ExternalLink,
   Eye,
+  FileText,
   Flame,
   GitBranch,
   GraduationCap,
@@ -18,13 +20,19 @@ import {
   Pause,
   Pencil,
   Play,
+  PlayCircle,
   RotateCcw,
   Save,
   Sparkles,
   Target,
   Unlock,
 } from "lucide-react";
-import { calculateBlockMinutes, isSundayLockActive } from "@/lib/mentor-engine";
+import {
+  buildDailyPlaylist,
+  calculateBlockMinutes,
+  formatDurationShort,
+  isSundayLockActive,
+} from "@/lib/mentor-engine";
 import type {
   BlockCode,
   CourseMapping,
@@ -36,6 +44,7 @@ import type {
 import {
   logStudySessionAction,
   quickAdvanceReviewAction,
+  toggleLessonCompletedAction,
   updateCourseMappingLinkAction,
 } from "./today-actions";
 
@@ -131,6 +140,60 @@ export function TodayClient({
   const [editLessonTitle, setEditLessonTitle] = useState("");
   const [editLessonUrl, setEditLessonUrl] = useState("");
   const [editLessonError, setEditLessonError] = useState<string | null>(null);
+
+  // Playlist Inteligente do Dia (baseada na duração real das aulas sincronizadas)
+  const [playlistMedia, setPlaylistMedia] = useState<"VIDEO" | "PDF" | "ALL">(
+    "VIDEO"
+  );
+  const [playlistDiscipline, setPlaylistDiscipline] = useState<string>("");
+
+  const hasSyncedPlaylist = useMemo(
+    () => mappings.some((m) => (m.duration_seconds ?? 0) > 0),
+    [mappings]
+  );
+
+  const courseDisciplines = useMemo(() => {
+    const set = new Set<string>();
+    for (const m of mappings) {
+      if (m.discipline_name) set.add(m.discipline_name);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [mappings]);
+
+  const effectivePlaylistDiscipline = useMemo(() => {
+    if (
+      playlistDiscipline &&
+      (playlistDiscipline === "ALL" ||
+        courseDisciplines.includes(playlistDiscipline))
+    ) {
+      return playlistDiscipline;
+    }
+    if (courseDisciplines.length === 0) return "ALL";
+    // No Bloco A tenta priorizar "Conhecimentos Específicos" se existir
+    if (selectedBlock === "A_ESPECIFICO") {
+      const espec = courseDisciplines.find((d) =>
+        d.toLowerCase().includes("espec")
+      );
+      if (espec) return espec;
+    }
+    return courseDisciplines[0];
+  }, [playlistDiscipline, courseDisciplines, selectedBlock]);
+
+  const dailyPlaylist = useMemo(
+    () =>
+      buildDailyPlaylist({
+        lessons: mappings,
+        plannedMinutes: plannedMinutesForBlock,
+        disciplineName: effectivePlaylistDiscipline,
+        mediaFilter: playlistMedia,
+      }),
+    [
+      mappings,
+      plannedMinutesForBlock,
+      effectivePlaylistDiscipline,
+      playlistMedia,
+    ]
+  );
 
   useEffect(() => {
     if (!isRunning) return;
@@ -519,7 +582,175 @@ export function TodayClient({
                     </span>
                   </div>
 
-                  {linkedLessons.length > 0 ? (
+                  {/* PLAYLIST AUTOMÁTICA DO DIA POR TEMPO PLANEJADO */}
+                  {hasSyncedPlaylist ? (
+                    <div className="mt-3 space-y-3 border-t border-stone-200 pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-stone-900">
+                            Playlist Planejada para Hoje ({plannedMinutesForBlock}{" "}
+                            min)
+                          </p>
+                          <p className="text-[11px] text-stone-500">
+                            {dailyPlaylist.todayItems.length}{" "}
+                            {dailyPlaylist.todayItems.length === 1
+                              ? "aula"
+                              : "aulas"}{" "}
+                            ·{" "}
+                            <strong className="font-mono text-emerald-800">
+                              {Math.round(
+                                dailyPlaylist.totalPlannedSeconds / 60
+                              )}{" "}
+                              min
+                            </strong>{" "}
+                            de {plannedMinutesForBlock} min
+                            {dailyPlaylist.remainingBudgetSeconds >= 300 && (
+                              <span>
+                                {" "}
+                                (+
+                                {Math.round(
+                                  dailyPlaylist.remainingBudgetSeconds / 60
+                                )}{" "}
+                                min livres p/ Micro-Bateria)
+                              </span>
+                            )}
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <select
+                            value={effectivePlaylistDiscipline}
+                            onChange={(e) =>
+                              setPlaylistDiscipline(e.target.value)
+                            }
+                            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-medium text-stone-800"
+                          >
+                            {courseDisciplines.map((d) => (
+                              <option key={d} value={d}>
+                                {d}
+                              </option>
+                            ))}
+                            <option value="ALL">Todas as disciplinas</option>
+                          </select>
+
+                          <div className="flex rounded-lg bg-[#F1EEE7] p-0.5 ring-1 ring-stone-200">
+                            {(
+                              [
+                                { id: "VIDEO", label: "Vídeos" },
+                                { id: "PDF", label: "PDFs" },
+                                { id: "ALL", label: "Tudo" },
+                              ] as const
+                            ).map((m) => (
+                              <button
+                                key={m.id}
+                                type="button"
+                                onClick={() => setPlaylistMedia(m.id)}
+                                className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                                  playlistMedia === m.id
+                                    ? "bg-white text-emerald-900 shadow-xs"
+                                    : "text-stone-500 hover:text-stone-800"
+                                }`}
+                              >
+                                {m.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      {dailyPlaylist.todayItems.length === 0 ? (
+                        <p className="rounded-lg bg-emerald-50 p-2.5 text-[11px] text-emerald-900 ring-1 ring-emerald-200">
+                          Todas as aulas deste filtro já foram concluídas (
+                          {dailyPlaylist.completedInScope}/
+                          {dailyPlaylist.totalInScope})! Troque a disciplina ou
+                          o filtro acima.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {dailyPlaylist.todayItems.map((item) => (
+                            <div
+                              key={item.id}
+                              className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-2 ring-1 ring-stone-200/80"
+                            >
+                              <div className="flex min-w-0 flex-1 items-start gap-2">
+                                <button
+                                  type="button"
+                                  title="Marcar aula como concluída"
+                                  disabled={isPending}
+                                  onClick={() => {
+                                    startTransition(async () => {
+                                      await toggleLessonCompletedAction(
+                                        item.id,
+                                        true
+                                      );
+                                      router.refresh();
+                                    });
+                                  }}
+                                  className="mt-0.5 shrink-0 text-stone-400 hover:text-emerald-700"
+                                >
+                                  <Circle className="h-4 w-4" />
+                                </button>
+
+                                <div className="min-w-0 flex-1">
+                                  {item.course_url ? (
+                                    <a
+                                      href={item.course_url}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      className="inline-flex max-w-full items-center gap-1.5 text-xs font-semibold text-sky-900 hover:underline"
+                                    >
+                                      {item.material_type === "PDF" ? (
+                                        <FileText className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                                      ) : (
+                                        <PlayCircle className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                                      )}
+                                      <span className="truncate">
+                                        {item.lesson_title}
+                                      </span>
+                                      <ExternalLink className="h-3 w-3 shrink-0 text-sky-700" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-xs font-semibold text-stone-800">
+                                      {item.lesson_title}
+                                    </span>
+                                  )}
+                                  {item.module_title && (
+                                    <p className="truncate text-[10px] text-stone-500">
+                                      {item.module_title}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+
+                              <span className="shrink-0 rounded-md bg-[#F5F3EE] px-2 py-0.5 font-mono text-[11px] font-semibold text-stone-700 ring-1 ring-stone-200">
+                                {formatDurationShort(item.duration_seconds)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+                        <span>
+                          Progresso na disciplina:{" "}
+                          <strong className="text-stone-700">
+                            {dailyPlaylist.completedInScope}/
+                            {dailyPlaylist.totalInScope}
+                          </strong>{" "}
+                          aulas concluídas
+                        </span>
+                        <a
+                          href={`https://questoes.grancursosonline.com.br/questoes-de-concursos?q=${encodeURIComponent(`${effectivePlaylistDiscipline} ${activePlan.banca_name}`)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-emerald-800 hover:underline"
+                        >
+                          <span>Gran Questões ({effectivePlaylistDiscipline})</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    </div>
+                  ) : linkedLessons.length > 0 ? (
                     <div className="mt-2 space-y-1.5 border-t border-stone-200 pt-2">
                       {linkedLessons.map((lesson) => {
                         const isEditing = editingLessonId === lesson.id;

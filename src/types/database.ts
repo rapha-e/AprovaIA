@@ -75,6 +75,10 @@ export interface CourseMapping {
   provider_name: string;
   course_title: string;
   lesson_title: string;
+  discipline_name: string | null;
+  module_title: string | null;
+  duration_seconds: number;
+  sort_order: number;
   material_type: MaterialType;
   course_url: string | null;
   completed: boolean;

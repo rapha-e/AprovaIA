@@ -32,7 +32,8 @@ export default async function TodayPage() {
         .from("course_mappings")
         .select("*")
         .eq("user_id", userId)
-        .eq("plan_id", activePlan.id),
+        .eq("plan_id", activePlan.id)
+        .order("sort_order", { ascending: true }),
       supabase
         .from("study_sessions")
         .select("*")

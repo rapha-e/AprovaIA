@@ -1,4 +1,8 @@
-import type { ThermometerStatus, TopicStatus } from "@/types/database";
+import type {
+  CourseMapping,
+  ThermometerStatus,
+  TopicStatus,
+} from "@/types/database";
 
 export interface DrillMetrics {
   totalItems: number;
@@ -110,4 +114,79 @@ export function isSundayLockActive(lockScheduleUntilSunday: boolean): boolean {
   if (!lockScheduleUntilSunday) return false;
   const today = new Date().getDay(); // 0 = Domingo
   return today !== 0;
+}
+
+export interface DailyPlaylistResult {
+  todayItems: CourseMapping[];
+  totalPlannedSeconds: number;
+  remainingBudgetSeconds: number;
+  completedInScope: number;
+  totalInScope: number;
+  remainingInScope: number;
+}
+
+export function formatDurationShort(totalSeconds: number): string {
+  const sec = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) return `${h}h ${String(m).padStart(2, "0")}m`;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function buildDailyPlaylist(params: {
+  lessons: CourseMapping[];
+  plannedMinutes: number;
+  disciplineName?: string | null;
+  topicId?: string | null;
+  mediaFilter: "VIDEO" | "PDF" | "ALL";
+}): DailyPlaylistResult {
+  const { lessons, plannedMinutes, disciplineName, topicId, mediaFilter } =
+    params;
+
+  const filtered = lessons
+    .filter((l) => {
+      if (mediaFilter !== "ALL" && l.material_type !== mediaFilter) {
+        return false;
+      }
+      if (disciplineName && disciplineName !== "ALL") {
+        return (l.discipline_name ?? "Geral") === disciplineName;
+      }
+      if (topicId) {
+        return l.topic_id === topicId;
+      }
+      return true;
+    })
+    .sort((a, b) => a.sort_order - b.sort_order);
+
+  const completedInScope = filtered.filter((l) => l.completed).length;
+  const pending = filtered.filter((l) => !l.completed);
+
+  // Deixa ~15% de margem ou usa o orçamento integral em segundos
+  const budgetSeconds = Math.max(60, plannedMinutes * 60);
+  const todayItems: CourseMapping[] = [];
+  let accSeconds = 0;
+
+  for (const item of pending) {
+    const itemDur = item.duration_seconds > 0 ? item.duration_seconds : 1200;
+    if (todayItems.length === 0) {
+      todayItems.push(item);
+      accSeconds += itemDur;
+      if (accSeconds >= budgetSeconds) break;
+    } else if (accSeconds + itemDur <= budgetSeconds) {
+      todayItems.push(item);
+      accSeconds += itemDur;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    todayItems,
+    totalPlannedSeconds: accSeconds,
+    remainingBudgetSeconds: Math.max(0, budgetSeconds - accSeconds),
+    completedInScope,
+    totalInScope: filtered.length,
+    remainingInScope: pending.length,
+  };
 }

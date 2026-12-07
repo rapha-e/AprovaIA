@@ -2,15 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bookmark, Check, Copy, Link2, Sparkles } from "lucide-react";
+import { Bookmark, Check, Clock, Copy, Link2, Sparkles } from "lucide-react";
 
 /**
- * Bookmarklet calibrado no DOM e na API autenticada real do Gran Cursos Online
- * (jornada-aluno-api.grancursosonline.com.br com credentials: 'include').
- * Captura TODAS as disciplinas, PDFs e Vídeos do curso com URLs exatas sem precisar
- * abrir accordions manualmente — e possui fallback genérico para outros cursinhos.
+ * Bookmarklet V3 — Captura 100% do curso no Gran Cursos Online:
+ * - TODAS as disciplinas
+ * - TODAS as videoaulas com duração exata (_tempo_duracao em segundos), ordem (nr_ordem) e status (visualizado)
+ * - TODOS os PDFs com estimativa de leitura por páginas e status (visualizado)
+ * - URLs diretas exatas (Base64 URL-encoded)
  */
-const EXTRACTOR_SCRIPT = `(async()=>{const toast=(t,bg)=>{let d=document.getElementById('aprovaia-toast');if(!d){d=document.createElement('div');d.id='aprovaia-toast';Object.assign(d.style,{position:'fixed',top:'16px',right:'16px',zIndex:999999,padding:'12px 16px',borderRadius:'12px',color:'#fff',fontFamily:'sans-serif',fontSize:'13px',fontWeight:'600',boxShadow:'0 10px 30px rgba(0,0,0,.25)',maxWidth:'360px'});document.body.appendChild(d);}d.style.background=bg||'#166534';d.textContent=t;};const copyOut=(arr,discCount)=>{const json=JSON.stringify(arr,null,2);const msg='✅ '+arr.length+' aulas com links exatos capturadas'+(discCount?' ('+discCount+' disciplinas)':'')+'! Volte ao AprovaIA e dê Ctrl+V.';toast(msg,'#166534');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(json).catch(()=>prompt(msg,json));}else{prompt(msg,json);}setTimeout(()=>{const d=document.getElementById('aprovaia-toast');if(d)d.remove();},8000);};try{if(location.hostname.includes('grancursosonline.com.br')){const linkEl=document.querySelector('a[href*="/codigo/"]');const m=linkEl&&linkEl.href.match(/\\/codigo\\/([^\\/]+)/);if(m&&m[1]){const cod=m[1];const base='https://jornada-aluno-api.grancursosonline.com.br/curso/conteudo/aula/codigo/'+cod;const get=async u=>{const r=await fetch(u,{credentials:'include'});if(!r.ok)return[];const j=await r.json();return Array.isArray(j)?j:(j.data||j.itens||[]);};toast('⏳ AprovaIA: capturando todas as disciplinas e aulas do Gran...','#1e40af');const out=[];const seen=new Set();const discsSeen=new Set();for(const tipo of ['pdf','video']){const discs=await get(base+'/tipo/'+tipo+'?audiobooks=true');for(const d of discs){const dName=(d.nome||d.st_nome||'Geral').trim();discsSeen.add(dName);const blocos=await get(base+'/tipo/'+tipo+'/disciplina/'+d.id+'?audiobooks=true&pag=1&limit=100');for(const b of blocos){const itens=await get(base+'/tipo/'+tipo+'/disciplina/'+d.id+'/conteudo/'+b.id+'?audiobooks=true&pag=1&limit=200');if(tipo==='pdf'){for(const it of itens){if(!it.id_aula_pdf)continue;const url='https://www.grancursosonline.com.br/aluno/aula-pdf/curso/codigo/'+cod+'/a/'+encodeURIComponent(it.id_aula_pdf);if(seen.has(url))continue;seen.add(url);out.push({title:((b.desc?b.desc+' — ':'')+(it.st_titulo||'PDF')).replace(/\\s+/g,' ').trim().slice(0,180),url,disciplineHint:dName,materialType:'PDF'});}}else{const pick=itens.find(x=>x.id_video&&!x.visualizado)||itens.find(x=>x.id_video);if(pick){const url='https://www.grancursosonline.com.br/aluno/curso/video/codigo/'+cod+'/v/'+encodeURIComponent(pick.id_video);if(!seen.has(url)){seen.add(url);out.push({title:((b.desc||pick.st_titulo_novo||'Videoaula')+(pick.professor?' ('+pick.professor+')':'')).replace(/\\s+/g,' ').trim().slice(0,180),url,disciplineHint:dName,materialType:'VIDEO'});}}}}}}if(out.length>0){copyOut(out,discsSeen.size);return;}}}const bad=/logout|sair|perfil|suporte|ajuda|assinatura|planos|termos|privacidade|notific|home|inicio|questoes\\.gran/i;const disc=(document.querySelector('h1,h2')?.innerText||'').trim().slice(0,80);const seen=new Set();const out=[];document.querySelectorAll('a[href]').forEach(a=>{try{const u=new URL(a.href,location.href);if(u.origin!==location.origin||u.href===location.href||bad.test(u.href))return;const raw=(a.innerText||a.getAttribute('title')||'').replace(/\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b/g,' ').replace(/\\s+/g,' ').trim();if(raw.length<5||seen.has(u.href))return;seen.add(u.href);out.push({title:raw.slice(0,180),url:u.href,disciplineHint:disc||undefined});}catch(e){}});copyOut(out,0);}catch(e){toast('❌ Erro ao capturar aulas: '+e.message,'#b91c1c');}})();`;
+const EXTRACTOR_SCRIPT = `(async()=>{const toast=(t,bg)=>{let d=document.getElementById('aprovaia-toast');if(!d){d=document.createElement('div');d.id='aprovaia-toast';Object.assign(d.style,{position:'fixed',top:'16px',right:'16px',zIndex:999999,padding:'12px 16px',borderRadius:'12px',color:'#fff',fontFamily:'sans-serif',fontSize:'13px',fontWeight:'600',boxShadow:'0 10px 30px rgba(0,0,0,.25)',maxWidth:'380px'});document.body.appendChild(d);}d.style.background=bg||'#166534';d.textContent=t;};const copyOut=(arr,discCount)=>{const json=JSON.stringify(arr);const msg='✅ '+arr.length+' aulas (vídeos com duração + PDFs) capturadas de '+discCount+' disciplinas! Volte ao AprovaIA e dê Ctrl+V.';toast(msg,'#166534');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(json).catch(()=>prompt(msg,json));}else{prompt(msg,json);}setTimeout(()=>{const d=document.getElementById('aprovaia-toast');if(d)d.remove();},9000);};try{if(!location.hostname.includes('grancursosonline.com.br')){toast('Abra a página do seu curso no Gran Cursos antes de clicar.','#b45309');return;}const linkEl=document.querySelector('a[href*="/codigo/"]');const m=linkEl&&linkEl.href.match(/\\/codigo\\/([^\\/]+)/);if(!m||!m[1]){toast('Não encontrei o código do curso nesta página. Abra a tela principal do curso no Gran.','#b91c1c');return;}const cod=m[1];const base='https://jornada-aluno-api.grancursosonline.com.br/curso/conteudo/aula/codigo/'+cod;const get=async u=>{const r=await fetch(u,{credentials:'include'});if(!r.ok)return[];const j=await r.json();return Array.isArray(j)?j:(j.data||j.itens||[]);};toast('⏳ AprovaIA: lendo todas as disciplinas, durações e links...','#1e40af');const out=[];const seen=new Set();const discsSeen=new Set();let order=0;for(const tipo of ['video','pdf']){const discs=await get(base+'/tipo/'+tipo+'?audiobooks=true');for(const d of discs){const dName=(d.nome||d.st_nome||'Geral').trim();discsSeen.add(dName);toast('⏳ Lendo '+tipo.toUpperCase()+': '+dName+'...','#1e40af');const blocos=await get(base+'/tipo/'+tipo+'/disciplina/'+d.id+'?audiobooks=true&pag=1&limit=100');for(const b of blocos){const bTitle=(b.desc||'').replace(/\\s+/g,' ').trim();const itens=await get(base+'/tipo/'+tipo+'/disciplina/'+d.id+'/conteudo/'+b.id+'?audiobooks=true&pag=1&limit=200');for(const it of itens){if(tipo==='video'){if(!it.id_video)continue;const url='https://www.grancursosonline.com.br/aluno/curso/video/codigo/'+cod+'/v/'+encodeURIComponent(it.id_video);if(seen.has(url))continue;seen.add(url);order++;const dur=Number(it._tempo_duracao||0);out.push({title:((it.st_titulo_novo||bTitle||'Videoaula')+(it.professor?' — '+it.professor:'')).replace(/\\s+/g,' ').trim().slice(0,180),url,disciplineName:dName,moduleTitle:bTitle.slice(0,160),materialType:'VIDEO',durationSeconds:dur>0?dur:1200,sortOrder:order,completed:Boolean(it.visualizado)});}else{if(!it.id_aula_pdf)continue;const url='https://www.grancursosonline.com.br/aluno/aula-pdf/curso/codigo/'+cod+'/a/'+encodeURIComponent(it.id_aula_pdf);if(seen.has(url))continue;seen.add(url);order++;const pages=Number(it.nr_paginas||30);const estSec=Math.min(7200,Math.max(1200,Math.round(pages*45)));out.push({title:((it.st_titulo||bTitle||'PDF')+(it.nr_paginas?' ('+it.nr_paginas+' pág.)':'')).replace(/\\s+/g,' ').trim().slice(0,180),url,disciplineName:dName,moduleTitle:bTitle.slice(0,160),materialType:'PDF',durationSeconds:estSec,sortOrder:order,completed:Boolean(it.visualizado)});}}}}}copyOut(out,discsSeen.size);}catch(e){toast('❌ Erro ao capturar aulas: '+e.message,'#b91c1c');}})();`;
 
 const BOOKMARKLET_HREF = `javascript:${encodeURIComponent(EXTRACTOR_SCRIPT)}`;
 
@@ -18,7 +19,6 @@ export function GranSyncPanel({
   planId,
   providerName,
   courseTitle,
-  baseCourseUrl,
 }: {
   planId: string;
   providerName: string;
@@ -48,15 +48,10 @@ export function GranSyncPanel({
     setTimeout(() => setCopiedBookmark(false), 2500);
   }
 
-  async function handleImportCaptured() {
+  async function handleSyncAllLessons() {
     setFeedback(null);
 
-    let parsed: {
-      title: string;
-      url: string;
-      disciplineHint?: string;
-      materialType?: "PDF" | "VIDEO" | "PDF_E_VIDEO" | "QUESTOES";
-    }[];
+    let parsed: unknown[];
     try {
       const json = JSON.parse(capturedRaw.trim());
       if (!Array.isArray(json) || json.length === 0) {
@@ -76,31 +71,31 @@ export function GranSyncPanel({
 
     setLoading(true);
     try {
-      const res = await fetch("/api/ai/map-course", {
+      const res = await fetch("/api/courses/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           planId,
           providerName: providerName || "Gran Cursos",
-          courseTitle: courseTitle || "Pacote Completo",
-          baseCourseUrl: baseCourseUrl || undefined,
-          capturedLessons: parsed,
+          courseTitle: courseTitle || "Curso Completo",
+          replaceExisting: true,
+          lessons: parsed,
         }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Erro ao mapear aulas.");
+      if (!res.ok) throw new Error(data.error ?? "Erro ao sincronizar aulas.");
 
       setCapturedRaw("");
       setFeedback({
         type: "success",
-        text: `Mapeamento concluído! ${data.insertedCount} aulas com links diretos salvas (${data.linkedTopicsCount} tópicos vinculados ao link exato da aula).`,
+        text: `Sincronização concluída (0 tokens de IA)! ${data.videosCount} videoaulas + ${data.pdfsCount} PDFs importados (${data.totalHours}h de curso) com durações reais para a Playlist do Dia.`,
       });
       router.refresh();
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Falha no mapeamento.",
+        text: err instanceof Error ? err.message : "Falha na sincronização.",
       });
     } finally {
       setLoading(false);
@@ -110,24 +105,31 @@ export function GranSyncPanel({
   return (
     <div className="space-y-4 rounded-xl border border-indigo-200 bg-indigo-50/50 p-5">
       <div className="space-y-1">
-        <div className="flex items-center gap-2 text-indigo-900">
-          <Link2 className="h-4 w-4 text-indigo-700" />
-          <h3 className="text-sm font-bold">
-            Capturar Todas as Aulas & Links Diretos do Gran Cursos (1 Clique)
-          </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-indigo-900">
+            <Link2 className="h-4 w-4 text-indigo-700" />
+            <h3 className="text-sm font-bold">
+              Sincronizar Curso Completo (Vídeos + Duração Real + PDFs)
+            </h3>
+          </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200">
+            <Clock className="h-3 w-3" />
+            Playlist Automática · 0 Tokens
+          </span>
         </div>
         <p className="text-xs leading-relaxed text-stone-600">
-          Calibrado para a sala de aula do <strong>Gran Cursos</strong>: captura
-          automaticamente todas as disciplinas, PDFs e videoaulas (sem precisar
-          abrir nenhuma aba ou accordion) e traz os links diretos exatos.
+          Captura <strong>100% das videoaulas com o tempo exato de cada vídeo</strong>,
+          a ordem oficial, o que você já assistiu e os PDFs do Gran Cursos. Na
+          tela <strong>Hoje</strong>, o sistema monta automaticamente a playlist
+          exata que cabe no seu bloco (ex.: 90 min / 54 min).
         </p>
       </div>
 
-      {/* Passo 1: Arrastar Bookmarklet */}
+      {/* Passo 1 */}
       <div className="space-y-2.5 rounded-xl border border-stone-200 bg-white p-4 text-xs">
         <p className="font-semibold text-stone-800">
-          1. Arraste este botão para a barra de favoritos do Chrome (se já
-          tinha o antigo, substitua por esta versão atualizada):
+          1. Arraste este botão atualizado para a barra de favoritos (substitua
+          o antigo):
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <a
@@ -139,7 +141,7 @@ export function GranSyncPanel({
             className="inline-flex cursor-grab items-center gap-2 rounded-lg bg-indigo-700 px-3.5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-indigo-800 active:cursor-grabbing"
           >
             <Bookmark className="h-3.5 w-3.5" />
-            <span>Capturar Aulas → AprovaIA</span>
+            <span>Sincronizar Gran → AprovaIA</span>
           </a>
 
           <button
@@ -163,36 +165,35 @@ export function GranSyncPanel({
         <p className="text-[11px] text-stone-500">
           2. Abra a página principal do seu curso no{" "}
           <strong>Gran Cursos</strong> e clique no favorito{" "}
-          <strong>Capturar Aulas → AprovaIA</strong>. Aguarde o aviso verde no
-          canto superior direito (leva ~3 segundos para ler todas as
-          disciplinas).
+          <strong>Sincronizar Gran → AprovaIA</strong>. Aguarde ~5 segundos até
+          o aviso verde confirmar a captura de todas as disciplinas.
         </p>
       </div>
 
-      {/* Passo 3: Colar JSON capturado */}
+      {/* Passo 3 */}
       <div className="space-y-2">
         <label className="text-xs font-semibold text-stone-800">
-          3. Cole aqui (Ctrl+V) o JSON capturado para a IA vincular cada aula ao
-          tópico correspondente do seu plano:
+          3. Cole aqui (Ctrl+V) o JSON capturado para salvar todas as aulas e
+          durações no banco:
         </label>
         <textarea
           rows={4}
           value={capturedRaw}
           onChange={(e) => setCapturedRaw(e.target.value)}
-          placeholder='[{"title": "1 Arquitetura de Computadores — Fundamentos de Hardware", "url": "https://www.grancursosonline.com.br/aluno/aula-pdf/curso/codigo/.../a/...", "materialType": "PDF"}]'
+          placeholder='[{"title": "Hierarquia de Memória II — Edward Melo", "url": "https://...", "durationSeconds": 1595, "materialType": "VIDEO"}]'
           className="w-full rounded-xl border border-stone-200 bg-white p-3 font-mono text-xs text-stone-900 placeholder:text-stone-400"
         />
         <button
           type="button"
           disabled={loading || !capturedRaw.trim()}
-          onClick={handleImportCaptured}
+          onClick={handleSyncAllLessons}
           className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" />
           <span>
             {loading
-              ? "Mapeando links reais com IA (Tier 1)..."
-              : "Mapear Links Diretos das Aulas (Tier 1)"}
+              ? "Importando aulas e durações..."
+              : "Sincronizar Todas as Aulas & Montar Playlists"}
           </span>
         </button>
       </div>

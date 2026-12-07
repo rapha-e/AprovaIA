@@ -136,3 +136,28 @@ export async function updateCourseMappingLinkAction(input: {
   revalidatePath("/edital");
   return {};
 }
+
+export async function toggleLessonCompletedAction(
+  mappingId: string,
+  completed: boolean
+): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase não configurado." };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Não autenticado." };
+
+  const { error } = await supabase
+    .from("course_mappings")
+    .update({ completed })
+    .eq("id", mappingId)
+    .eq("user_id", user.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/");
+  revalidatePath("/edital");
+  return {};
+}

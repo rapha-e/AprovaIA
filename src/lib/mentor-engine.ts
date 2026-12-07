@@ -1,7 +1,9 @@
 import type {
   CourseMapping,
+  SyllabusTopic,
   ThermometerStatus,
   TopicStatus,
+  WeeklyCycleConfig,
 } from "@/types/database";
 
 export interface DrillMetrics {
@@ -247,4 +249,76 @@ export function estimateCourseCompletion(params: {
     estimatedDays,
     estimatedFinishDateLabel,
   };
+}
+
+export const WEEKDAY_META: { key: string; short: string; full: string }[] = [
+  { key: "1", short: "Seg", full: "Segunda-feira" },
+  { key: "2", short: "Ter", full: "Terça-feira" },
+  { key: "3", short: "Qua", full: "Quarta-feira" },
+  { key: "4", short: "Qui", full: "Quinta-feira" },
+  { key: "5", short: "Sex", full: "Sexta-feira" },
+  { key: "6", short: "Sáb", full: "Sábado" },
+  { key: "0", short: "Dom", full: "Domingo" },
+];
+
+export function getBrazilWeekdayKey(): string {
+  const short = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date());
+
+  const map: Record<string, string> = {
+    Sun: "0",
+    Mon: "1",
+    Tue: "2",
+    Wed: "3",
+    Thu: "4",
+    Fri: "5",
+    Sat: "6",
+  };
+  return map[short] ?? "1";
+}
+
+export function generateDefaultWeeklyCycle(
+  topics: Pick<SyllabusTopic, "area" | "discipline">[]
+): WeeklyCycleConfig {
+  const specificSet = new Set<string>();
+  const basicSet = new Set<string>();
+
+  for (const t of topics) {
+    if (t.area === "ESPECIFICO") specificSet.add(t.discipline);
+    else basicSet.add(t.discipline);
+  }
+
+  const specificList = Array.from(specificSet);
+  const basicList = Array.from(basicSet);
+
+  const fallbackSpecific =
+    specificList.length > 0 ? specificList : ["Núcleo Específico"];
+  const fallbackBasic =
+    basicList.length > 0 ? basicList : ["Base Jurídica / Gerais"];
+
+  const cycle: WeeklyCycleConfig = {};
+  const studyDays = ["1", "2", "3", "4", "5", "6"];
+
+  studyDays.forEach((dayKey, idx) => {
+    cycle[dayKey] = {
+      blockA_discipline: fallbackSpecific[idx % fallbackSpecific.length],
+      blockB_discipline: fallbackBasic[idx % fallbackBasic.length],
+      focus_note:
+        dayKey === "6"
+          ? "Treino discursivo quinzenal + varredura do Caderno de Erros"
+          : "70% teoria/playlist + 30% micro-bateria de validação",
+      is_simulado_day: false,
+    };
+  });
+
+  cycle["0"] = {
+    blockA_discipline: "Simulado Integrado (60–80 itens)",
+    blockB_discipline: "Autópsia de Erros & Rebalanceamento",
+    focus_note: "Bateria cronometrada + ajuste da rota semanal",
+    is_simulado_day: true,
+  };
+
+  return cycle;
 }

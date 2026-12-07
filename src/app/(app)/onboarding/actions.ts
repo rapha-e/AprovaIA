@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import type { StudyPlan } from "@/types/database";
+import type { StudyPlan, WeeklyCycleConfig } from "@/types/database";
 
 const PlanInputSchema = z
   .object({
@@ -221,4 +221,35 @@ export async function quickLinkCourseToPlanAction(input: {
   revalidatePath("/edital");
 
   return { linkedCount: inserted?.length ?? rows.length };
+}
+
+export async function saveWeeklyCycleAction(
+  planId: string,
+  weeklyCycle: WeeklyCycleConfig
+): Promise<{ error?: string }> {
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase não configurado." };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Não autenticado." };
+
+  const { error } = await supabase
+    .from("study_plans")
+    .update({ weekly_cycle: weeklyCycle })
+    .eq("id", planId)
+    .eq("user_id", user.id);
+
+  if (error) {
+    return {
+      error: error.message.includes("weekly_cycle")
+        ? "Execute primeiro a migração SQL 005_weekly_cycle.sql no Supabase SQL Editor."
+        : error.message,
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath("/onboarding");
+  return {};
 }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarDays,
   CheckCircle2,
   Circle,
   Clock,
@@ -24,11 +25,15 @@ import {
   Unlock,
 } from "lucide-react";
 import { StudyTimerWidget } from "@/components/study-timer-widget";
+import { WeeklyCycleEditor } from "@/components/weekly-cycle-editor";
 import {
   buildDailyPlaylist,
   calculateBlockMinutes,
   formatDurationShort,
+  generateDefaultWeeklyCycle,
+  getBrazilWeekdayKey,
   isSundayLockActive,
+  WEEKDAY_META,
 } from "@/lib/mentor-engine";
 import type {
   BlockCode,
@@ -132,6 +137,26 @@ export function TodayClient({
   );
   const [playlistDiscipline, setPlaylistDiscipline] = useState<string>("");
 
+  // Ciclo Semanal Rotativo (Seg–Dom)
+  const todayWeekdayKey = getBrazilWeekdayKey();
+  const [selectedWeekdayKey, setSelectedWeekdayKey] =
+    useState<string>(todayWeekdayKey);
+  const [showCycleEditor, setShowCycleEditor] = useState(false);
+
+  const weeklyCycle = useMemo(() => {
+    const saved = activePlan?.weekly_cycle;
+    if (saved && Object.keys(saved).length > 0) return saved;
+    return generateDefaultWeeklyCycle(topics);
+  }, [activePlan?.weekly_cycle, topics]);
+
+  const currentDayPlan = weeklyCycle[selectedWeekdayKey];
+  const scheduledDisciplineForBlock =
+    selectedBlock === "A_ESPECIFICO"
+      ? currentDayPlan?.blockA_discipline
+      : selectedBlock === "B_BASICO_JURIDICO"
+        ? currentDayPlan?.blockB_discipline
+        : undefined;
+
   const hasSyncedPlaylist = useMemo(
     () => mappings.some((m) => (m.duration_seconds ?? 0) > 0),
     [mappings]
@@ -154,7 +179,17 @@ export function TodayClient({
       return playlistDiscipline;
     }
     if (courseDisciplines.length === 0) return "ALL";
-    // No Bloco A tenta priorizar "Conhecimentos Específicos" se existir
+
+    // Tenta alinhar automaticamente com a disciplina programada no Ciclo Semanal de hoje
+    if (scheduledDisciplineForBlock) {
+      const target = scheduledDisciplineForBlock.toLowerCase();
+      const matched = courseDisciplines.find(
+        (d) =>
+          d.toLowerCase().includes(target) || target.includes(d.toLowerCase())
+      );
+      if (matched) return matched;
+    }
+
     if (selectedBlock === "A_ESPECIFICO") {
       const espec = courseDisciplines.find((d) =>
         d.toLowerCase().includes("espec")
@@ -162,7 +197,12 @@ export function TodayClient({
       if (espec) return espec;
     }
     return courseDisciplines[0];
-  }, [playlistDiscipline, courseDisciplines, selectedBlock]);
+  }, [
+    playlistDiscipline,
+    courseDisciplines,
+    selectedBlock,
+    scheduledDisciplineForBlock,
+  ]);
 
   const dailyPlaylist = useMemo(
     () =>
@@ -209,11 +249,24 @@ export function TodayClient({
     const prioRank: Record<string, number> = { ALTA: 0, MEDIA: 1, BAIXA: 2 };
 
     return [...filtered].sort((a, b) => {
+      // Prioriza primeiro a disciplina escalada no Ciclo Semanal para o dia selecionado
+      if (scheduledDisciplineForBlock) {
+        const sched = scheduledDisciplineForBlock.toLowerCase();
+        const aMatch =
+          a.discipline.toLowerCase().includes(sched) ||
+          sched.includes(a.discipline.toLowerCase());
+        const bMatch =
+          b.discipline.toLowerCase().includes(sched) ||
+          sched.includes(b.discipline.toLowerCase());
+        if (aMatch && !bMatch) return -1;
+        if (!aMatch && bMatch) return 1;
+      }
+
       const tDiff = (thermoRank[a.thermometer] ?? 9) - (thermoRank[b.thermometer] ?? 9);
       if (tDiff !== 0) return tDiff;
       return (prioRank[a.priority] ?? 9) - (prioRank[b.priority] ?? 9);
     });
-  }, [topics, selectedBlock]);
+  }, [topics, selectedBlock, scheduledDisciplineForBlock]);
 
   const effectiveTopicId = useMemo(() => {
     if (selectedTopicId && blockTopics.some((t) => t.id === selectedTopicId)) {
@@ -425,6 +478,97 @@ export function TodayClient({
           </p>
         )}
       </div>
+
+      {/* STRIP DO CICLO SEMANAL ROTATIVO (SEG–DOM) */}
+      <section className="space-y-3 rounded-2xl border border-[#E7E3DA] bg-white p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CalendarDays className="h-4 w-4 text-emerald-700" />
+            <span className="text-xs font-bold text-[#1F1D1A]">
+              Ciclo Semanal Rotativo
+            </span>
+            {currentDayPlan && (
+              <span className="text-[11px] text-[#6B655C]">
+                · A: <strong className="text-sky-900">{currentDayPlan.blockA_discipline}</strong>{" "}
+                | B: <strong className="text-indigo-900">{currentDayPlan.blockB_discipline}</strong>
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowCycleEditor((v) => !v)}
+            className="text-[11px] font-semibold text-emerald-800 hover:underline"
+          >
+            {showCycleEditor ? "Fechar Editor" : "Configurar Ciclo Seg–Dom"}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5">
+          {WEEKDAY_META.map((day) => {
+            const isToday = day.key === todayWeekdayKey;
+            const isSelected = day.key === selectedWeekdayKey;
+            const dPlan = weeklyCycle[day.key];
+
+            return (
+              <button
+                key={day.key}
+                type="button"
+                onClick={() => setSelectedWeekdayKey(day.key)}
+                className={`rounded-xl border px-2 py-2 text-center transition-all ${
+                  isSelected
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
+                    : "border-[#E7E3DA] bg-[#FAF9F6] text-[#57524A] hover:bg-[#F1EEE7]"
+                }`}
+              >
+                <p className="text-[11px] font-bold">
+                  {day.short}
+                  {isToday ? " ·" : ""}
+                </p>
+                <p className="mt-0.5 truncate text-[9px] text-[#6B655C]">
+                  {dPlan?.is_simulado_day
+                    ? "Simulado"
+                    : dPlan?.blockA_discipline || "—"}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+
+        {currentDayPlan?.is_simulado_day && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-950">
+            <span>
+              <strong>Dia de Simulado Integrado:</strong> faça 60–80 questões
+              cronometradas e rode a autópsia semanal.
+            </span>
+            <div className="flex gap-2">
+              <Link
+                href="/bateria"
+                className="rounded-lg bg-indigo-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-indigo-800"
+              >
+                Registrar Simulado
+              </Link>
+              <Link
+                href="/desempenho"
+                className="rounded-lg bg-white px-3 py-1 text-[11px] font-semibold text-indigo-900 ring-1 ring-indigo-200 hover:bg-indigo-50"
+              >
+                Rebalancear Semana
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {showCycleEditor && (
+          <div className="pt-2">
+            <WeeklyCycleEditor
+              planId={activePlan.id}
+              initialCycle={activePlan.weekly_cycle}
+              topics={topics}
+              onSaved={() => setShowCycleEditor(false)}
+            />
+          </div>
+        )}
+      </section>
 
       {/* Cards Seletores dos Blocos 50/30/20 */}
       {!rescueMode && (

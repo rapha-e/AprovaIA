@@ -38,6 +38,15 @@ export type ModelTier =
   | "TIER_3_CRITICAL"
   | "MANUAL_GOOGLE_AI_PRO";
 
+export interface WeeklyDayPlan {
+  blockA_discipline: string;
+  blockB_discipline: string;
+  focus_note?: string;
+  is_simulado_day?: boolean;
+}
+
+export type WeeklyCycleConfig = Record<string, WeeklyDayPlan>; // "0" (Dom) .. "6" (Sáb)
+
 export interface StudyPlan {
   id: string;
   user_id: string;
@@ -50,6 +59,7 @@ export interface StudyPlan {
   ratio_review: number;
   rescue_mode_minutes: number;
   lock_schedule_until_sunday: boolean;
+  weekly_cycle?: WeeklyCycleConfig | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

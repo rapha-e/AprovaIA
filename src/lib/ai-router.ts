@@ -142,6 +142,58 @@ export function buildManualGoogleAiProPrompt(
   ].join("\n");
 }
 
+async function enforceAiRateLimit(userId: string) {
+  const maxPerMinute = Number(process.env.AI_RATE_LIMIT_PER_MINUTE ?? 12);
+  const maxPerDay = Number(process.env.AI_RATE_LIMIT_PER_DAY ?? 80);
+
+  try {
+    const supabase = await createClient();
+    if (!supabase) return;
+
+    const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+
+    const [{ count: minuteCount }, { count: dayCount }] = await Promise.all([
+      supabase
+        .from("ai_usage_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("cache_hit", false)
+        .neq("model_tier", "MANUAL_GOOGLE_AI_PRO")
+        .gte("created_at", oneMinuteAgo),
+      supabase
+        .from("ai_usage_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("cache_hit", false)
+        .neq("model_tier", "MANUAL_GOOGLE_AI_PRO")
+        .gte("created_at", startOfDay.toISOString()),
+    ]);
+
+    if ((minuteCount ?? 0) >= maxPerMinute) {
+      throw new Error(
+        `Limite temporário de segurança atingido (${maxPerMinute} chamadas de IA/minuto). Aguarde alguns segundos.`
+      );
+    }
+
+    if ((dayCount ?? 0) >= maxPerDay) {
+      throw new Error(
+        `Cota diária de segurança atingida (${maxPerDay} gerações de IA hoje). Os itens já salvos em cache continuam disponíveis com custo zero.`
+      );
+    }
+  } catch (err) {
+    if (
+      err instanceof Error &&
+      (err.message.includes("Limite temporário") ||
+        err.message.includes("Cota diária"))
+    ) {
+      throw err;
+    }
+    // Falha de rede/telemetria não deve derrubar o app
+  }
+}
+
 async function logAiUsage(params: {
   userId: string;
   planId?: string | null;
@@ -331,7 +383,9 @@ export async function executeAiTask<T>(
     };
   }
 
-  // 4. Chamada programática via Gemini Developer API com fallback automático
+  // 4. Chamada programática via Gemini Developer API com Rate Limit + fallback automático
+  await enforceAiRateLimit(params.userId);
+
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY não configurada para o modo gemini_api.");

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { buildTopicDedupeKey } from "@/lib/text-utils";
+import { sanitizeHttpUrl } from "@/lib/url-utils";
 import type {
   MaterialType,
   PriorityLevel,
@@ -132,6 +134,9 @@ export async function addCourseMappingAction(input: {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Não autenticado." };
 
+  const { url: safeUrl, error: urlError } = sanitizeHttpUrl(input.courseUrl);
+  if (urlError) return { error: urlError };
+
   const { error } = await supabase.from("course_mappings").insert({
     user_id: user.id,
     plan_id: input.planId,
@@ -140,7 +145,7 @@ export async function addCourseMappingAction(input: {
     course_title: input.courseTitle.trim() || "Pacote Completo",
     lesson_title: input.lessonTitle.trim(),
     material_type: input.materialType,
-    course_url: input.courseUrl?.trim() || null,
+    course_url: safeUrl,
     completed: false,
   });
 
@@ -202,12 +207,7 @@ export async function deduplicatePlanTopicsAction(
   const duplicateIds: string[] = [];
 
   for (const t of list) {
-    const key = `${t.discipline}::${t.topic}`
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
+    const key = buildTopicDedupeKey(t.discipline, t.topic);
 
     if (seen.has(key)) {
       duplicateIds.push(t.id);

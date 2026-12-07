@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { sanitizeHttpUrl } from "@/lib/url-utils";
 import type { BlockCode } from "@/types/database";
 
 const SessionSchema = z.object({
@@ -109,23 +110,14 @@ export async function updateCourseMappingLinkAction(input: {
   } = await supabase.auth.getUser();
   if (!user) return { error: "Não autenticado." };
 
-  const cleanUrl = input.courseUrl.trim();
-  if (cleanUrl) {
-    try {
-      const parsed = new URL(cleanUrl);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        return { error: "A URL precisa começar com https:// ou http://." };
-      }
-    } catch {
-      return { error: "URL inválida. Copie o link completo da aula no navegador." };
-    }
-  }
+  const { url: safeUrl, error: urlError } = sanitizeHttpUrl(input.courseUrl);
+  if (urlError) return { error: urlError };
 
   const { error } = await supabase
     .from("course_mappings")
     .update({
       lesson_title: input.lessonTitle.trim() || "Aula vinculada",
-      course_url: cleanUrl || null,
+      course_url: safeUrl,
     })
     .eq("id", input.mappingId)
     .eq("user_id", user.id);

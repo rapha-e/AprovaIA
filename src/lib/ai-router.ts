@@ -36,6 +36,10 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
     case "PARSE_SYLLABUS":
     case "MAP_COURSE":
     case "GENERATE_DRILL":
+    case "GENERATE_MIND_MAP":
+    case "GENERATE_STORY_CLIP":
+    case "GENERATE_AUDIO_SUMMARY":
+    case "EVALUATE_ORAL_ANSWER":
     case "EXTRACT_ERROR_RULE":
       return {
         tier: "TIER_1_FAST",
@@ -44,8 +48,8 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
         maxOutputTokens:
           taskType === "PARSE_SYLLABUS" || taskType === "MAP_COURSE"
             ? 8192
-            : 3072,
-        temperature: 0.2,
+            : 4096,
+        temperature: 0.25,
         inputCostPer1MUsd: 0.1,
         outputCostPer1MUsd: 0.4,
         description: "Alta velocidade e custo mínimo com JSON estrito.",

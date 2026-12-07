@@ -14,12 +14,18 @@ export type ErrorOutcomeType = "ERREI_COM_PENALIDADE" | "BRANCO_OU_DUVIDA";
 export type ErrorRootCause = "BASE" | "PEGADINHA_LITERALIDADE" | "ATENCAO";
 export type ReviewStage = "24H" | "7D" | "30D" | "ARCHIVED";
 
+export type StudyArtifactType = "MIND_MAP" | "STORY_CLIP" | "AUDIO_SUMMARY";
+
 export type AITaskType =
   | "PARSE_SYLLABUS"
   | "MAP_COURSE"
   | "EXTRACT_BANCA_DNA"
   | "HACKER_BANCA"
   | "GENERATE_DRILL"
+  | "GENERATE_MIND_MAP"
+  | "GENERATE_STORY_CLIP"
+  | "GENERATE_AUDIO_SUMMARY"
+  | "EVALUATE_ORAL_ANSWER"
   | "EXTRACT_ERROR_RULE"
   | "EVALUATE_DISCURSIVE"
   | "GENERATE_CROSS_BRIDGE_CASE"
@@ -247,6 +253,50 @@ export interface BancaHackerReport {
   exam_year_label: string;
   exam_format_label: string;
   report_data: HackerBancaReportData;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MindMapContent {
+  root_title: string;
+  central_insight: string;
+  branches: {
+    title: string;
+    color_tag: "emerald" | "indigo" | "amber" | "rose" | "sky";
+    nodes: string[];
+    exam_trap?: string | null;
+  }[];
+}
+
+export interface StoryClipContent {
+  clip_title: string;
+  total_estimated_seconds: number;
+  scenes: {
+    scene_number: number;
+    tag: string;
+    headline: string;
+    bullets: string[];
+    narration: string;
+    quick_check?: string | null;
+  }[];
+}
+
+export interface AudioSummaryContent {
+  title: string;
+  estimated_minutes: number;
+  chapters: {
+    title: string;
+    script: string;
+  }[];
+}
+
+export interface StudyArtifact {
+  id: string;
+  user_id: string;
+  plan_id: string;
+  topic_id: string;
+  artifact_type: StudyArtifactType;
+  content: MindMapContent | StoryClipContent | AudioSummaryContent;
   created_at: string;
   updated_at: string;
 }

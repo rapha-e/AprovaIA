@@ -9,6 +9,7 @@ import {
   Compass,
   FileSearch,
   Flame,
+  Headphones,
   LogOut,
   PenTool,
   Radar,
@@ -50,6 +51,13 @@ const NAV_ITEMS: NavItem[] = [
     icon: AlertTriangle,
     section: "execucao",
     primaryMobile: true,
+  },
+  {
+    href: "/estudio",
+    label: "Estúdio (Mapa · Áudio)",
+    shortLabel: "Estúdio",
+    icon: Headphones,
+    section: "execucao",
   },
   {
     href: "/edital",
@@ -244,6 +252,12 @@ export function AppShell({
               className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
             >
               Setup
+            </Link>
+            <Link
+              href="/estudio"
+              className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
+            >
+              Estúdio
             </Link>
             <Link
               href="/hacker-banca"

@@ -178,12 +178,74 @@ export const HackerBancaOutputSchema = z.object({
   banca_differentials: z.array(z.string()).default([]),
 });
 
+export const MindMapOutputSchema = z.object({
+  root_title: z.string().min(3),
+  central_insight: z.string().min(10),
+  branches: z
+    .array(
+      z.object({
+        title: z.string().min(2),
+        color_tag: z
+          .enum(["emerald", "indigo", "amber", "rose", "sky"])
+          .default("emerald"),
+        nodes: z.array(z.string().min(2)).min(1),
+        exam_trap: z.string().nullable().optional(),
+      })
+    )
+    .min(2)
+    .max(8),
+});
+
+export const StoryClipOutputSchema = z.object({
+  clip_title: z.string().min(3),
+  total_estimated_seconds: z.number().int().min(30).max(600).default(120),
+  scenes: z
+    .array(
+      z.object({
+        scene_number: z.number().int().positive(),
+        tag: z.string().min(2),
+        headline: z.string().min(4),
+        bullets: z.array(z.string().min(2)).min(1).max(4),
+        narration: z.string().min(15),
+        quick_check: z.string().nullable().optional(),
+      })
+    )
+    .min(4)
+    .max(8),
+});
+
+export const AudioSummaryOutputSchema = z.object({
+  title: z.string().min(3),
+  estimated_minutes: z.number().min(1).max(15).default(3),
+  chapters: z
+    .array(
+      z.object({
+        title: z.string().min(2),
+        script: z.string().min(30),
+      })
+    )
+    .min(2)
+    .max(6),
+});
+
+export const OralEvaluationOutputSchema = z.object({
+  score_0_100: z.number().min(0).max(100),
+  verdict: z.string().min(5),
+  strengths: z.array(z.string()).default([]),
+  missing_points: z.array(z.string()).default([]),
+  ideal_answer_summary: z.string().min(15),
+});
+
 export const AI_TASK_SCHEMAS: Record<AITaskType, z.ZodTypeAny> = {
   PARSE_SYLLABUS: ParseSyllabusOutputSchema,
   MAP_COURSE: MapCourseOutputSchema,
   EXTRACT_BANCA_DNA: ExtractBancaDnaOutputSchema,
   HACKER_BANCA: HackerBancaOutputSchema,
   GENERATE_DRILL: GenerateDrillOutputSchema,
+  GENERATE_MIND_MAP: MindMapOutputSchema,
+  GENERATE_STORY_CLIP: StoryClipOutputSchema,
+  GENERATE_AUDIO_SUMMARY: AudioSummaryOutputSchema,
+  EVALUATE_ORAL_ANSWER: OralEvaluationOutputSchema,
   EXTRACT_ERROR_RULE: ExtractErrorRuleOutputSchema,
   EVALUATE_DISCURSIVE: EvaluateDiscursiveOutputSchema,
   GENERATE_CROSS_BRIDGE_CASE: GenerateCrossBridgeCaseOutputSchema,

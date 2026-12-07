@@ -583,49 +583,60 @@ export function EditalClient({
                               key={lesson.id}
                               className="flex items-center justify-between gap-2 text-xs"
                             >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  startTransition(async () => {
-                                    await toggleCourseMappingAction(
-                                      lesson.id,
-                                      !lesson.completed
-                                    );
-                                    router.refresh();
-                                  });
-                                }}
-                                className="flex items-center gap-2 text-left"
-                              >
-                                {lesson.completed ? (
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
-                                ) : (
-                                  <Circle className="h-4 w-4 shrink-0 text-stone-400" />
-                                )}
-                                <span
-                                  className={
+                              <div className="flex min-w-0 flex-1 items-center gap-2">
+                                <button
+                                  type="button"
+                                  title={
                                     lesson.completed
-                                      ? "text-stone-500 line-through"
-                                      : "text-stone-700"
+                                      ? "Marcar como pendente"
+                                      : "Marcar aula como concluída"
                                   }
+                                  onClick={() => {
+                                    startTransition(async () => {
+                                      await toggleCourseMappingAction(
+                                        lesson.id,
+                                        !lesson.completed
+                                      );
+                                      router.refresh();
+                                    });
+                                  }}
+                                  className="shrink-0"
                                 >
-                                  <strong className="text-sky-800">
-                                    [{lesson.provider_name}]
-                                  </strong>{" "}
-                                  {lesson.lesson_title}
-                                </span>
-                              </button>
+                                  {lesson.completed ? (
+                                    <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                                  ) : (
+                                    <Circle className="h-4 w-4 text-stone-400 hover:text-emerald-700" />
+                                  )}
+                                </button>
 
-                              {lesson.course_url && (
-                                <a
-                                  href={lesson.course_url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex shrink-0 items-center gap-1 rounded bg-sky-50/90 px-2 py-1 text-[11px] font-medium text-sky-800 hover:bg-sky-100/80"
-                                >
-                                  <span>Abrir</span>
-                                  <ExternalLink className="h-3 w-3" />
-                                </a>
-                              )}
+                                {lesson.course_url ? (
+                                  <a
+                                    href={lesson.course_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={`inline-flex min-w-0 items-center gap-1.5 font-medium hover:underline ${
+                                      lesson.completed
+                                        ? "text-stone-500 line-through"
+                                        : "text-sky-900"
+                                    }`}
+                                  >
+                                    <span className="truncate">
+                                      {lesson.lesson_title}
+                                    </span>
+                                    <ExternalLink className="h-3 w-3 shrink-0 text-sky-700" />
+                                  </a>
+                                ) : (
+                                  <span
+                                    className={
+                                      lesson.completed
+                                        ? "text-stone-500 line-through"
+                                        : "text-stone-700"
+                                    }
+                                  >
+                                    {lesson.lesson_title}
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           ))}
                         </div>

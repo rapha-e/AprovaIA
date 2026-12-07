@@ -526,30 +526,31 @@ export function TodayClient({
                         return (
                           <div key={lesson.id} className="space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="flex items-center gap-1.5 text-stone-700">
-                                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-700" />
-                                <span>
-                                  <strong className="text-sky-800">
-                                    {lesson.provider_name}:
-                                  </strong>{" "}
-                                  {lesson.lesson_title}
+                              {lesson.course_url ? (
+                                <a
+                                  href={lesson.course_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="group inline-flex min-w-0 flex-1 items-center gap-1.5 rounded-lg bg-sky-50 px-2.5 py-1 text-xs font-semibold text-sky-900 ring-1 ring-sky-200 hover:bg-sky-100"
+                                >
+                                  <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+                                  <span className="truncate">
+                                    {lesson.lesson_title}
+                                  </span>
+                                  <ExternalLink className="h-3 w-3 shrink-0 text-sky-700 opacity-75 group-hover:opacity-100" />
+                                </a>
+                              ) : (
+                                <span className="flex min-w-0 flex-1 items-center gap-1.5 text-stone-700">
+                                  <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+                                  <span className="truncate font-medium">
+                                    {lesson.lesson_title}
+                                  </span>
                                 </span>
-                              </span>
+                              )}
                               <div className="flex shrink-0 items-center gap-1.5">
-                                {lesson.course_url && (
-                                  <a
-                                    href={lesson.course_url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="inline-flex items-center gap-1 rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"
-                                  >
-                                    <span>Abrir Aula</span>
-                                    <ExternalLink className="h-3 w-3" />
-                                  </a>
-                                )}
                                 <button
                                   type="button"
-                                  title="Colar link exato desta aula no Gran"
+                                  title="Editar nome ou link exato desta aula"
                                   onClick={() => {
                                     if (isEditing) {
                                       setEditingLessonId(null);
@@ -561,16 +562,16 @@ export function TodayClient({
                                       setEditLessonError(null);
                                     }
                                   }}
-                                  className="inline-flex items-center gap-1 rounded bg-white px-2 py-0.5 text-[11px] font-medium text-stone-600 ring-1 ring-stone-200 hover:bg-[#F1EEE7] hover:text-stone-900"
+                                  className="inline-flex items-center gap-1 rounded bg-white px-2 py-1 text-[11px] font-medium text-stone-600 ring-1 ring-stone-200 hover:bg-[#F1EEE7] hover:text-stone-900"
                                 >
                                   <Pencil className="h-3 w-3" />
-                                  <span>Link da Aula</span>
+                                  <span>Editar</span>
                                 </button>
                                 <a
                                   href={`https://questoes.grancursosonline.com.br/questoes-de-concursos?q=${encodeURIComponent(`${activeTopic.discipline} ${activeTopic.topic} ${activePlan.banca_name}`)}`}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                                  className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
                                 >
                                   <span>Gran Questões</span>
                                   <ExternalLink className="h-3 w-3" />

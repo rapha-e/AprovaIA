@@ -75,6 +75,7 @@ export async function saveStudyPlanAction(
     if (error) return { error: error.message };
 
     revalidatePath("/");
+    revalidatePath("/hoje");
     revalidatePath("/onboarding");
     revalidatePath("/edital");
     return { plan: updated as StudyPlan };
@@ -101,6 +102,7 @@ export async function saveStudyPlanAction(
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/onboarding");
   revalidatePath("/edital");
   return { plan: created as StudyPlan };
@@ -131,6 +133,7 @@ export async function activateStudyPlanAction(
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/onboarding");
   revalidatePath("/edital");
   return {};
@@ -217,6 +220,7 @@ export async function quickLinkCourseToPlanAction(input: {
   if (insertErr) return { error: insertErr.message };
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/onboarding");
   revalidatePath("/edital");
 
@@ -250,6 +254,7 @@ export async function saveWeeklyCycleAction(
   }
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/onboarding");
   return {};
 }

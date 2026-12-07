@@ -10,6 +10,7 @@ import {
   FileSearch,
   Flame,
   Headphones,
+  LayoutDashboard,
   LogOut,
   PenTool,
   Radar,
@@ -30,6 +31,14 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/",
+    label: "Dashboard · Visão Geral",
+    shortLabel: "Início",
+    icon: LayoutDashboard,
+    section: "execucao",
+    primaryMobile: true,
+  },
+  {
+    href: "/hoje",
     label: "Hoje · Ciclo 50/30/20",
     shortLabel: "Hoje",
     icon: Flame,
@@ -94,7 +103,6 @@ const NAV_ITEMS: NavItem[] = [
     shortLabel: "Métricas",
     icon: Activity,
     section: "sistema",
-    primaryMobile: true,
   },
   {
     href: "/onboarding",
@@ -248,10 +256,10 @@ export function AppShell({
           </Link>
           <div className="flex items-center gap-1.5">
             <Link
-              href="/onboarding"
+              href="/desempenho"
               className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
             >
-              Setup
+              Métricas
             </Link>
             <Link
               href="/estudio"
@@ -264,12 +272,6 @@ export function AppShell({
               className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
             >
               Hacker
-            </Link>
-            <Link
-              href="/corpus"
-              className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
-            >
-              Corpus
             </Link>
             <Link
               href="/discursiva"

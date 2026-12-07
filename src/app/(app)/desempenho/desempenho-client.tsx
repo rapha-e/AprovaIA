@@ -406,7 +406,7 @@ export function DesempenhoClient({
             </p>
           </div>
           <Link
-            href="/"
+            href="/hoje"
             className="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
           >
             Abrir Playlist de Hoje →

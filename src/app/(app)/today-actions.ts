@@ -68,6 +68,7 @@ export async function logStudySessionAction(input: {
   }
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/edital");
   revalidatePath("/desempenho");
   return {};
@@ -93,6 +94,7 @@ export async function quickAdvanceReviewAction(
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/erros");
   return {};
 }
@@ -125,6 +127,7 @@ export async function updateCourseMappingLinkAction(input: {
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/edital");
   return {};
 }
@@ -150,6 +153,7 @@ export async function toggleLessonCompletedAction(
   if (error) return { error: error.message };
 
   revalidatePath("/");
+  revalidatePath("/hoje");
   revalidatePath("/edital");
   return {};
 }

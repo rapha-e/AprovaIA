@@ -3,69 +3,86 @@ import { createClient } from "@/lib/supabase/server";
 import type {
   CourseMapping,
   ErrorNotebookEntry,
+  QuestionDrill,
   StudySession,
   SyllabusTopic,
 } from "@/types/database";
-import { TodayClient } from "./today-client";
+import { DashboardClient } from "./dashboard-client";
 
-export default async function TodayPage() {
+export default async function DashboardPage() {
   const { userId, activePlan } = await getAuthAndActivePlan();
   const supabase = await createClient();
 
   let topics: SyllabusTopic[] = [];
   let mappings: CourseMapping[] = [];
   let todaySessions: StudySession[] = [];
-  let dueErrors: ErrorNotebookEntry[] = [];
+  let weekSessions: StudySession[] = [];
+  let drills: QuestionDrill[] = [];
+  let errors: ErrorNotebookEntry[] = [];
+  let hasHackerReport = false;
 
   if (supabase && userId && activePlan) {
     const todayStr = new Date().toISOString().slice(0, 10);
-    const nowIso = new Date().toISOString();
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
 
-    const [topicsRes, mappingsRes, sessionsRes, errorsRes] = await Promise.all([
+    const [tRes, mRes, sWeekRes, dRes, eRes, hRes] = await Promise.all([
       supabase
         .from("syllabus_topics")
         .select("*")
         .eq("user_id", userId)
-        .eq("plan_id", activePlan.id)
-        .order("discipline", { ascending: true }),
+        .eq("plan_id", activePlan.id),
       supabase
         .from("course_mappings")
         .select("*")
         .eq("user_id", userId)
-        .eq("plan_id", activePlan.id)
-        .order("sort_order", { ascending: true }),
+        .eq("plan_id", activePlan.id),
       supabase
         .from("study_sessions")
         .select("*")
         .eq("user_id", userId)
         .eq("plan_id", activePlan.id)
-        .eq("study_date", todayStr)
-        .order("created_at", { ascending: false }),
+        .gte("study_date", sevenDaysAgo),
+      supabase
+        .from("question_drills")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("plan_id", activePlan.id)
+        .order("created_at", { ascending: false })
+        .limit(30),
       supabase
         .from("error_notebook")
         .select("*")
         .eq("user_id", userId)
+        .eq("plan_id", activePlan.id),
+      supabase
+        .from("banca_hacker_reports")
+        .select("id")
+        .eq("user_id", userId)
         .eq("plan_id", activePlan.id)
-        .neq("review_stage", "ARCHIVED")
-        .lte("next_review_at", nowIso)
-        .order("outcome_type", { ascending: true })
-        .order("next_review_at", { ascending: true })
-        .limit(12),
+        .maybeSingle(),
     ]);
 
-    topics = (topicsRes.data ?? []) as SyllabusTopic[];
-    mappings = (mappingsRes.data ?? []) as CourseMapping[];
-    todaySessions = (sessionsRes.data ?? []) as StudySession[];
-    dueErrors = (errorsRes.data ?? []) as ErrorNotebookEntry[];
+    topics = (tRes.data ?? []) as SyllabusTopic[];
+    mappings = (mRes.data ?? []) as CourseMapping[];
+    weekSessions = (sWeekRes.data ?? []) as StudySession[];
+    todaySessions = weekSessions.filter((s) => s.study_date === todayStr);
+    drills = (dRes.data ?? []) as QuestionDrill[];
+    errors = (eRes.data ?? []) as ErrorNotebookEntry[];
+    hasHackerReport = Boolean(hRes.data);
   }
 
   return (
-    <TodayClient
+    <DashboardClient
       activePlan={activePlan}
       topics={topics}
       mappings={mappings}
       todaySessions={todaySessions}
-      dueErrors={dueErrors}
+      weekSessions={weekSessions}
+      drills={drills}
+      errors={errors}
+      hasHackerReport={hasHackerReport}
     />
   );
 }

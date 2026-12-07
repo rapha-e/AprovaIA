@@ -9,12 +9,19 @@ import type { MapCourseOutputSchema } from "@/lib/ai-schemas";
 
 type MapCourseOutput = z.infer<typeof MapCourseOutputSchema>;
 
+const CapturedLessonSchema = z.object({
+  title: z.string().min(2),
+  url: z.string().url(),
+  disciplineHint: z.string().optional(),
+});
+
 const RequestSchema = z.object({
   planId: z.string().uuid(),
   providerName: z.string().min(1).default("Gran Cursos"),
   courseTitle: z.string().min(1),
   baseCourseUrl: z.string().optional(),
   rawLessonsText: z.string().optional(),
+  capturedLessons: z.array(CapturedLessonSchema).optional(),
   manualJsonInput: z.string().optional(),
 });
 
@@ -58,24 +65,42 @@ export async function POST(request: Request) {
     }[];
 
     const topicsSummary = topicsList
-      .slice(0, 80)
+      .slice(0, 100)
       .map((t) => `- [${t.discipline}] ${t.topic}`)
       .join("\n");
+
+    const capturedBlock =
+      body.capturedLessons && body.capturedLessons.length > 0
+        ? body.capturedLessons
+            .slice(0, 150)
+            .map(
+              (l, idx) =>
+                `${idx + 1}. ${l.disciplineHint ? `[${l.disciplineHint}] ` : ""}${l.title} => URL: ${l.url}`
+            )
+            .join("\n")
+        : null;
 
     const prompt = buildManualGoogleAiProPrompt(
       "MAP_COURSE",
       [
         `Plataforma do cursinho: ${body.providerName}`,
         `Nome do curso: ${body.courseTitle}`,
-        body.baseCourseUrl ? `URL base da sala de aula: ${body.baseCourseUrl}` : "",
-        "Faça o De-Para entre as aulas/PDFs colados abaixo e os tópicos do edital verticalizado.",
-        "Use exatamente os nomes de disciplina e topic_hint mais próximos da lista de tópicos do edital.",
+        body.baseCourseUrl
+          ? `URL base da sala de aula: ${body.baseCourseUrl}`
+          : "",
+        "Faça o De-Para cirúrgico entre as aulas/PDFs capturados abaixo e os tópicos do edital/grade ativa.",
+        "REGRAS OBRIGATÓRIAS:",
+        "- Use exatamente os nomes de `discipline` e `topic_hint` mais próximos da lista de TÓPICOS DO EDITAL ATIVO.",
+        "- Quando a aula tiver uma URL real informada em `=> URL: ...`, COPIE ESSA URL EXATAMENTE SEM ALTERAR NENHUM CARACTERE em `course_url`.",
+        "- Mapeie a aula mais aderente para cada tópico do edital que possua correspondência na lista capturada.",
         "",
         "TÓPICOS DO EDITAL ATIVO:",
-        topicsSummary || "(Nenhum tópico cadastrado ainda — use os nomes das disciplinas do curso)",
+        topicsSummary ||
+          "(Nenhum tópico cadastrado ainda — use os nomes das disciplinas do curso)",
         "",
-        "GRADE DE AULAS / PDFs COLADA PELO ALUNO:",
-        (body.rawLessonsText ?? "").slice(0, 15000),
+        capturedBlock
+          ? `AULAS CAPTURADAS COM LINKS REAIS:\n${capturedBlock}`
+          : `GRADE DE AULAS / PDFs COLADA PELO ALUNO:\n${(body.rawLessonsText ?? "").slice(0, 15000)}`,
       ]
         .filter(Boolean)
         .join("\n"),
@@ -84,9 +109,13 @@ export async function POST(request: Request) {
           {
             discipline: "Computação Forense",
             topic_hint: "Cadeia de custódia digital",
-            lesson_title: "Aula 04 - Cadeia de Custódia e Coleta de Voláteis (PDF)",
+            lesson_title:
+              "Aula 04 - Cadeia de Custódia e Coleta de Voláteis (PDF)",
             material_type: "PDF_E_VIDEO",
-            course_url: body.baseCourseUrl || "https://app.grancursosonline.com.br/",
+            course_url:
+              body.capturedLessons?.[0]?.url ||
+              body.baseCourseUrl ||
+              "https://www.grancursosonline.com.br/aluno/",
           },
         ],
       }
@@ -111,12 +140,12 @@ export async function POST(request: Request) {
     const mappings = result.data?.mappings ?? [];
     if (mappings.length === 0) {
       return NextResponse.json(
-        { error: "Nenhum vínculo de aula encontrado no JSON." },
+        { error: "Nenhum vínculo de aula encontrado na resposta." },
         { status: 400 }
       );
     }
 
-    // Matching leve entre discipline + topic_hint e syllabus_topics do plano
+    // Matching entre discipline + topic_hint e syllabus_topics do plano
     const rows = mappings.map((m) => {
       const targetDisc = normalizeText(m.discipline);
       const targetHint = normalizeText(m.topic_hint);
@@ -149,6 +178,24 @@ export async function POST(request: Request) {
       };
     });
 
+    // Se vieram links específicos capturados, substitui vínculos genéricos antigos dos tópicos atingidos
+    const linkedTopicIds = Array.from(
+      new Set(
+        rows
+          .map((r) => r.topic_id)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    if (capturedBlock && linkedTopicIds.length > 0) {
+      await supabase
+        .from("course_mappings")
+        .delete()
+        .eq("plan_id", body.planId)
+        .eq("user_id", user.id)
+        .in("topic_id", linkedTopicIds)
+        .ilike("lesson_title", "%Abrir sala de aula%");
+    }
+
     const { data: inserted, error } = await supabase
       .from("course_mappings")
       .insert(rows)
@@ -163,6 +210,7 @@ export async function POST(request: Request) {
       insertedCount: inserted?.length ?? rows.length,
       linkedTopicsCount: rows.filter((r) => r.topic_id !== null).length,
       modelTier: result.modelTier,
+      modelName: result.modelName,
     });
   } catch (err) {
     const message =

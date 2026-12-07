@@ -18,6 +18,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { GranSyncPanel } from "@/components/gran-sync-panel";
 import { calculateBlockMinutes } from "@/lib/mentor-engine";
 import type { StudyPlan } from "@/types/database";
 import {
@@ -894,7 +895,17 @@ export function OnboardingWizard({
             </button>
           </div>
 
-          {/* MODO PRINCIPAL: VÍNCULO RÁPIDO EM 1 CLIQUE */}
+          {/* CAPTURA AUTOMÁTICA DE LINKS EXATOS VIA BOOKMARKLET */}
+          {activePlan && (
+            <GranSyncPanel
+              planId={activePlan.id}
+              providerName={providerName}
+              courseTitle={courseTitle || `Pacote ${activePlan.title}`}
+              baseCourseUrl={baseCourseUrl}
+            />
+          )}
+
+          {/* MODO ALTERNATIVO: VÍNCULO RÁPIDO EM 1 CLIQUE (URL BASE) */}
           <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5">
             <div className="grid gap-3 md:grid-cols-2">
               <div className="space-y-1">

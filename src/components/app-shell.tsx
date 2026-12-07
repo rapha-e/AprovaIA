@@ -10,6 +10,7 @@ import {
   FileSearch,
   Flame,
   Headphones,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   PenTool,
@@ -109,6 +110,13 @@ const NAV_ITEMS: NavItem[] = [
     label: "Plano & Onboarding",
     shortLabel: "Setup",
     icon: Compass,
+    section: "sistema",
+  },
+  {
+    href: "/ajuda",
+    label: "Ajuda & Tutorial",
+    shortLabel: "Ajuda",
+    icon: HelpCircle,
     section: "sistema",
   },
 ];
@@ -278,6 +286,13 @@ export function AppShell({
               className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
             >
               Discursiva
+            </Link>
+            <Link
+              href="/ajuda"
+              title="Ajuda e Tutorial"
+              className="rounded-lg bg-white px-2 py-1.5 text-[11px] font-medium text-emerald-800 ring-1 ring-[#E7E3DA]"
+            >
+              ?
             </Link>
           </div>
         </header>

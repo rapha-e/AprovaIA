@@ -18,6 +18,7 @@ export type AITaskType =
   | "PARSE_SYLLABUS"
   | "MAP_COURSE"
   | "EXTRACT_BANCA_DNA"
+  | "HACKER_BANCA"
   | "GENERATE_DRILL"
   | "EXTRACT_ERROR_RULE"
   | "EVALUATE_DISCURSIVE"
@@ -189,6 +190,65 @@ export interface DiscursiveDrill {
   duration_seconds: number;
   self_score: number | null;
   created_at: string;
+}
+
+export interface HackerBancaReportData {
+  exam_year_label: string;
+  exam_format_label: string;
+  notice_banner?: string;
+  discipline_weights: {
+    discipline: string;
+    weight_pct: number;
+  }[];
+  banca_characteristics: string;
+  answer_patterns: {
+    correct_summary: string;
+    correct_tags: string[];
+    wrong_summary: string;
+    wrong_tags: string[];
+  };
+  priority_topics: {
+    title: string;
+    why_it_falls: string;
+    how_to_train: string;
+  }[];
+  study_sources: {
+    legislation: string;
+    doctrine: string;
+    jurisprudence: string;
+  };
+  common_traps: {
+    title: string;
+    mistake: string;
+    how_to_avoid: string;
+  }[];
+  smart_guess_strategies: {
+    title: string;
+    description: string;
+  }[];
+  study_tips: {
+    title: string;
+    description: string;
+  }[];
+  practical_examples: {
+    statement: string;
+    correct_label: string;
+    correct_reason: string;
+    trap_label: string;
+    trap_reason: string;
+  }[];
+  banca_differentials: string[];
+}
+
+export interface BancaHackerReport {
+  id: string;
+  user_id: string;
+  plan_id: string;
+  exam_year_label: string;
+  exam_format_label: string;
+  report_data: HackerBancaReportData;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface AiUsageLog {

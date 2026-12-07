@@ -106,10 +106,83 @@ export const RebalanceWeekOutputSchema = z.object({
   ),
 });
 
+export const HackerBancaOutputSchema = z.object({
+  exam_year_label: z.string().default("Atual"),
+  exam_format_label: z.string().min(3),
+  notice_banner: z.string().optional(),
+  discipline_weights: z
+    .array(
+      z.object({
+        discipline: z.string().min(1),
+        weight_pct: z.number().min(0).max(100),
+      })
+    )
+    .min(1),
+  banca_characteristics: z.string().min(20),
+  answer_patterns: z.object({
+    correct_summary: z.string().min(10),
+    correct_tags: z.array(z.string()).default([]),
+    wrong_summary: z.string().min(10),
+    wrong_tags: z.array(z.string()).default([]),
+  }),
+  priority_topics: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        why_it_falls: z.string().min(10),
+        how_to_train: z.string().min(10),
+      })
+    )
+    .default([]),
+  study_sources: z.object({
+    legislation: z.string().min(10),
+    doctrine: z.string().min(10),
+    jurisprudence: z.string().min(10),
+  }),
+  common_traps: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        mistake: z.string().min(10),
+        how_to_avoid: z.string().min(10),
+      })
+    )
+    .default([]),
+  smart_guess_strategies: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        description: z.string().min(10),
+      })
+    )
+    .default([]),
+  study_tips: z
+    .array(
+      z.object({
+        title: z.string().min(3),
+        description: z.string().min(10),
+      })
+    )
+    .default([]),
+  practical_examples: z
+    .array(
+      z.object({
+        statement: z.string().min(15),
+        correct_label: z.string().default("Certo"),
+        correct_reason: z.string().min(10),
+        trap_label: z.string().default("Errado"),
+        trap_reason: z.string().min(10),
+      })
+    )
+    .default([]),
+  banca_differentials: z.array(z.string()).default([]),
+});
+
 export const AI_TASK_SCHEMAS: Record<AITaskType, z.ZodTypeAny> = {
   PARSE_SYLLABUS: ParseSyllabusOutputSchema,
   MAP_COURSE: MapCourseOutputSchema,
   EXTRACT_BANCA_DNA: ExtractBancaDnaOutputSchema,
+  HACKER_BANCA: HackerBancaOutputSchema,
   GENERATE_DRILL: GenerateDrillOutputSchema,
   EXTRACT_ERROR_RULE: ExtractErrorRuleOutputSchema,
   EVALUATE_DISCURSIVE: EvaluateDiscursiveOutputSchema,

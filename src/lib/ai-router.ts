@@ -52,13 +52,14 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
       };
 
     case "EXTRACT_BANCA_DNA":
+    case "HACKER_BANCA":
     case "SIMULADO_AUTOPSY":
     case "REBALANCE_WEEK":
       return {
         tier: "TIER_2_REASONING",
         model: models.TIER_2_REASONING,
         fallbackModels: ["gemini-2.5-flash", "gemini-3.5-flash-lite"],
-        maxOutputTokens: 4096,
+        maxOutputTokens: taskType === "HACKER_BANCA" ? 8192 : 4096,
         temperature: 0.3,
         inputCostPer1MUsd: 1.25,
         outputCostPer1MUsd: 5.0,

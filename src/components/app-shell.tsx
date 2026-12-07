@@ -11,6 +11,7 @@ import {
   Flame,
   LogOut,
   PenTool,
+  Radar,
   ShieldCheck,
   Target,
 } from "lucide-react";
@@ -57,6 +58,13 @@ const NAV_ITEMS: NavItem[] = [
     icon: BookOpen,
     section: "estrategia",
     primaryMobile: true,
+  },
+  {
+    href: "/hacker-banca",
+    label: "Hacker da Banca",
+    shortLabel: "Hacker",
+    icon: Radar,
+    section: "estrategia",
   },
   {
     href: "/corpus",
@@ -236,6 +244,12 @@ export function AppShell({
               className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
             >
               Setup
+            </Link>
+            <Link
+              href="/hacker-banca"
+              className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"
+            >
+              Hacker
             </Link>
             <Link
               href="/corpus"

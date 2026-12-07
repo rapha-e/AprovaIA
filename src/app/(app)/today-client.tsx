@@ -16,6 +16,7 @@ import {
   LifeBuoy,
   Lock,
   Pause,
+  Pencil,
   Play,
   RotateCcw,
   Save,
@@ -32,7 +33,11 @@ import type {
   StudySession,
   SyllabusTopic,
 } from "@/types/database";
-import { logStudySessionAction, quickAdvanceReviewAction } from "./today-actions";
+import {
+  logStudySessionAction,
+  quickAdvanceReviewAction,
+  updateCourseMappingLinkAction,
+} from "./today-actions";
 
 function formatClock(totalSeconds: number): string {
   const clamped = Math.max(0, totalSeconds);
@@ -120,6 +125,12 @@ export function TodayClient({
   const [revealedErrorIds, setRevealedErrorIds] = useState<Set<string>>(
     () => new Set()
   );
+
+  // Edição inline do link exato da aula do dia
+  const [editingLessonId, setEditingLessonId] = useState<string | null>(null);
+  const [editLessonTitle, setEditLessonTitle] = useState("");
+  const [editLessonUrl, setEditLessonUrl] = useState("");
+  const [editLessonError, setEditLessonError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -510,44 +521,131 @@ export function TodayClient({
 
                   {linkedLessons.length > 0 ? (
                     <div className="mt-2 space-y-1.5 border-t border-stone-200 pt-2">
-                      {linkedLessons.map((lesson) => (
-                        <div
-                          key={lesson.id}
-                          className="flex items-center justify-between gap-2"
-                        >
-                          <span className="flex items-center gap-1.5 text-stone-700">
-                            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-700" />
-                            <span>
-                              <strong className="text-sky-800">
-                                {lesson.provider_name}:
-                              </strong>{" "}
-                              {lesson.lesson_title}
-                            </span>
-                          </span>
-                          <div className="flex shrink-0 items-center gap-1.5">
-                            {lesson.course_url && (
-                              <a
-                                href={lesson.course_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1 rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"
-                              >
-                                <span>Abrir Aula</span>
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
+                      {linkedLessons.map((lesson) => {
+                        const isEditing = editingLessonId === lesson.id;
+                        return (
+                          <div key={lesson.id} className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="flex items-center gap-1.5 text-stone-700">
+                                <GraduationCap className="h-3.5 w-3.5 shrink-0 text-sky-700" />
+                                <span>
+                                  <strong className="text-sky-800">
+                                    {lesson.provider_name}:
+                                  </strong>{" "}
+                                  {lesson.lesson_title}
+                                </span>
+                              </span>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {lesson.course_url && (
+                                  <a
+                                    href={lesson.course_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 rounded bg-sky-50 px-2 py-0.5 text-[11px] font-semibold text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100"
+                                  >
+                                    <span>Abrir Aula</span>
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  title="Colar link exato desta aula no Gran"
+                                  onClick={() => {
+                                    if (isEditing) {
+                                      setEditingLessonId(null);
+                                      setEditLessonError(null);
+                                    } else {
+                                      setEditingLessonId(lesson.id);
+                                      setEditLessonTitle(lesson.lesson_title);
+                                      setEditLessonUrl(lesson.course_url ?? "");
+                                      setEditLessonError(null);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded bg-white px-2 py-0.5 text-[11px] font-medium text-stone-600 ring-1 ring-stone-200 hover:bg-[#F1EEE7] hover:text-stone-900"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  <span>Link da Aula</span>
+                                </button>
+                                <a
+                                  href={`https://questoes.grancursosonline.com.br/questoes-de-concursos?q=${encodeURIComponent(`${activeTopic.discipline} ${activeTopic.topic} ${activePlan.banca_name}`)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                                >
+                                  <span>Gran Questões</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </div>
+                            </div>
+
+                            {isEditing && (
+                              <div className="space-y-2 rounded-lg border border-sky-200 bg-white p-2.5">
+                                <p className="text-[11px] text-stone-500">
+                                  Abra a aula específica no Gran, copie a URL da
+                                  barra do navegador e cole abaixo para ir direto
+                                  a ela da próxima vez:
+                                </p>
+                                <input
+                                  type="text"
+                                  value={editLessonTitle}
+                                  onChange={(e) =>
+                                    setEditLessonTitle(e.target.value)
+                                  }
+                                  placeholder="Nome da aula (ex.: Aula 01 - Princípios Forenses)"
+                                  className="w-full rounded border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-900"
+                                />
+                                <input
+                                  type="url"
+                                  value={editLessonUrl}
+                                  onChange={(e) =>
+                                    setEditLessonUrl(e.target.value)
+                                  }
+                                  placeholder="https://www.grancursosonline.com.br/aluno/..."
+                                  className="w-full rounded border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 text-xs text-stone-900"
+                                />
+                                {editLessonError && (
+                                  <p className="text-[11px] text-rose-700">
+                                    {editLessonError}
+                                  </p>
+                                )}
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingLessonId(null)}
+                                    className="rounded px-2.5 py-1 text-[11px] text-stone-500 hover:text-stone-800"
+                                  >
+                                    Cancelar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isPending}
+                                    onClick={() => {
+                                      setEditLessonError(null);
+                                      startTransition(async () => {
+                                        const res =
+                                          await updateCourseMappingLinkAction({
+                                            mappingId: lesson.id,
+                                            lessonTitle: editLessonTitle,
+                                            courseUrl: editLessonUrl,
+                                          });
+                                        if (res.error) {
+                                          setEditLessonError(res.error);
+                                          return;
+                                        }
+                                        setEditingLessonId(null);
+                                        router.refresh();
+                                      });
+                                    }}
+                                    className="rounded bg-emerald-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                                  >
+                                    Salvar Link Direto
+                                  </button>
+                                </div>
+                              </div>
                             )}
-                            <a
-                              href={`https://questoes.grancursosonline.com.br/questoes-de-concursos?q=${encodeURIComponent(`${activeTopic.discipline} ${activeTopic.topic} ${activePlan.banca_name}`)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
-                            >
-                              <span>Gran Questões</span>
-                              <ExternalLink className="h-3 w-3" />
-                            </a>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   ) : (
                     <p className="mt-1.5 text-[11px] text-stone-500">

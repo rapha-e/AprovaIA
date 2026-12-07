@@ -19,6 +19,7 @@ export const MapCourseOutputSchema = z.object({
     z.object({
       discipline: z.string().min(1),
       topic_hint: z.string().min(1),
+      lesson_index: z.number().int().positive().nullable().optional(),
       lesson_title: z.string().min(1),
       material_type: z
         .enum(["PDF", "VIDEO", "PDF_E_VIDEO", "QUESTOES"])

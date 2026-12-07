@@ -72,13 +72,14 @@ export async function POST(request: Request) {
       .map((t) => `- [${t.discipline}] ${t.topic}`)
       .join("\n");
 
+    const capturedList = body.capturedLessons ?? [];
     const capturedBlock =
-      body.capturedLessons && body.capturedLessons.length > 0
-        ? body.capturedLessons
+      capturedList.length > 0
+        ? capturedList
             .slice(0, 220)
             .map(
               (l, idx) =>
-                `${idx + 1}. ${l.disciplineHint ? `[${l.disciplineHint}] ` : ""}${l.materialType ? `(${l.materialType}) ` : ""}${l.title} => URL: ${l.url}`
+                `[${idx + 1}] ${l.disciplineHint ? `[${l.disciplineHint}] ` : ""}${l.materialType ? `(${l.materialType}) ` : ""}${l.title}`
             )
             .join("\n")
         : null;
@@ -88,21 +89,20 @@ export async function POST(request: Request) {
       [
         `Plataforma do cursinho: ${body.providerName}`,
         `Nome do curso: ${body.courseTitle}`,
-        body.baseCourseUrl
-          ? `URL base da sala de aula: ${body.baseCourseUrl}`
-          : "",
         "Faça o De-Para cirúrgico entre as aulas/PDFs capturados abaixo e os tópicos do edital/grade ativa.",
         "REGRAS OBRIGATÓRIAS:",
-        "- Use exatamente os nomes de `discipline` e `topic_hint` mais próximos da lista de TÓPICOS DO EDITAL ATIVO.",
-        "- Quando a aula tiver uma URL real informada em `=> URL: ...`, COPIE ESSA URL EXATAMENTE SEM ALTERAR NENHUM CARACTERE em `course_url`.",
-        "- Mapeie a aula mais aderente para cada tópico do edital que possua correspondência na lista capturada.",
+        "- Use exatamente os nomes de `discipline` e `topic_hint` da lista de TÓPICOS DO EDITAL ATIVO.",
+        capturedBlock
+          ? "- Para cada correspondência, informe obrigatoriamente `lesson_index` com o número exato `[N]` da aula na lista AULAS CAPTURADAS (não invente URLs)."
+          : "- Informe `course_url` apenas se houver link explícito.",
+        "- Tente mapear TODOS os tópicos do edital que possuam aula correspondente na lista capturada (dê preferência a PDF ou vídeo mais aderente).",
         "",
         "TÓPICOS DO EDITAL ATIVO:",
         topicsSummary ||
           "(Nenhum tópico cadastrado ainda — use os nomes das disciplinas do curso)",
         "",
         capturedBlock
-          ? `AULAS CAPTURADAS COM LINKS REAIS:\n${capturedBlock}`
+          ? `AULAS CAPTURADAS (USE O NÚMERO [N] EM lesson_index):\n${capturedBlock}`
           : `GRADE DE AULAS / PDFs COLADA PELO ALUNO:\n${(body.rawLessonsText ?? "").slice(0, 15000)}`,
       ]
         .filter(Boolean)
@@ -112,13 +112,9 @@ export async function POST(request: Request) {
           {
             discipline: "Computação Forense",
             topic_hint: "Cadeia de custódia digital",
-            lesson_title:
-              "Aula 04 - Cadeia de Custódia e Coleta de Voláteis (PDF)",
-            material_type: "PDF_E_VIDEO",
-            course_url:
-              body.capturedLessons?.[0]?.url ||
-              body.baseCourseUrl ||
-              "https://www.grancursosonline.com.br/aluno/",
+            lesson_index: 1,
+            lesson_title: "Aula 01 - Fundamentos e Cadeia de Custódia",
+            material_type: "PDF",
           },
         ],
       }
@@ -168,15 +164,25 @@ export async function POST(request: Request) {
         }) ??
         null;
 
+      const capturedMatch =
+        typeof m.lesson_index === "number" &&
+        m.lesson_index >= 1 &&
+        m.lesson_index <= capturedList.length
+          ? capturedList[m.lesson_index - 1]
+          : null;
+
       return {
         user_id: user.id,
         plan_id: body.planId,
         topic_id: matchedTopic?.id ?? null,
         provider_name: body.providerName.trim(),
         course_title: body.courseTitle.trim(),
-        lesson_title: m.lesson_title.trim(),
-        material_type: m.material_type,
-        course_url: m.course_url ?? (body.baseCourseUrl?.trim() || null),
+        lesson_title: (capturedMatch?.title || m.lesson_title).trim(),
+        material_type: capturedMatch?.materialType || m.material_type,
+        course_url:
+          capturedMatch?.url ??
+          m.course_url ??
+          (body.baseCourseUrl?.trim() || null),
         completed: false,
       };
     });

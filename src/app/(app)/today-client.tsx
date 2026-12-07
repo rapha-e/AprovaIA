@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -17,16 +17,13 @@ import {
   GraduationCap,
   LifeBuoy,
   Lock,
-  Pause,
   Pencil,
-  Play,
   PlayCircle,
-  RotateCcw,
-  Save,
   Sparkles,
   Target,
   Unlock,
 } from "lucide-react";
+import { StudyTimerWidget } from "@/components/study-timer-widget";
 import {
   buildDailyPlaylist,
   calculateBlockMinutes,
@@ -47,13 +44,6 @@ import {
   toggleLessonCompletedAction,
   updateCourseMappingLinkAction,
 } from "./today-actions";
-
-function formatClock(totalSeconds: number): string {
-  const clamped = Math.max(0, totalSeconds);
-  const mins = Math.floor(clamped / 60);
-  const secs = clamped % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
 
 const BLOCK_LABELS: Record<
   BlockCode,
@@ -110,14 +100,12 @@ export function TodayClient({
   const [rescueMode, setRescueMode] = useState(false);
   const [selectedBlock, setSelectedBlock] = useState<BlockCode>("A_ESPECIFICO");
   const [selectedTopicId, setSelectedTopicId] = useState<string>("");
-  const [sessionNotes, setSessionNotes] = useState("");
-  const [manualMinutesOverride, setManualMinutesOverride] = useState<string>("");
   const [sessionFeedback, setSessionFeedback] = useState<{
     type: "error" | "success";
     text: string;
   } | null>(null);
 
-  // Timer líquido
+  // Meta em minutos do bloco selecionado
   const plannedMinutesForBlock = useMemo(() => {
     if (selectedBlock === "RESGATE") {
       return activePlan?.rescue_mode_minutes ?? 60;
@@ -126,54 +114,6 @@ export function TodayClient({
     if (selectedBlock === "B_BASICO_JURIDICO") return blocks.blockB;
     return blocks.blockC;
   }, [selectedBlock, blocks, activePlan]);
-
-  const [accumulatedSeconds, setAccumulatedSeconds] = useState(0);
-  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
-  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
-  const isRunning = startedAtMs !== null;
-  const elapsedSeconds =
-    accumulatedSeconds +
-    (startedAtMs !== null
-      ? Math.max(0, Math.floor((nowTickMs - startedAtMs) / 1000))
-      : 0);
-
-  // Restaura timer em andamento após F5 acidental (localStorage)
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("aprovaia_timer_v1");
-      if (!saved) return;
-      const parsed = JSON.parse(saved) as {
-        blockCode?: BlockCode;
-        accumulatedSeconds?: number;
-        startedAtMs?: number | null;
-      };
-      if (parsed.blockCode) setSelectedBlock(parsed.blockCode);
-      if (typeof parsed.accumulatedSeconds === "number") {
-        setAccumulatedSeconds(parsed.accumulatedSeconds);
-      }
-      if (typeof parsed.startedAtMs === "number") {
-        setStartedAtMs(parsed.startedAtMs);
-        setNowTickMs(Date.now());
-      }
-    } catch {
-      // ignora erro de storage
-    }
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        "aprovaia_timer_v1",
-        JSON.stringify({
-          blockCode: selectedBlock,
-          accumulatedSeconds,
-          startedAtMs,
-        })
-      );
-    } catch {
-      // ignora erro de storage
-    }
-  }, [selectedBlock, accumulatedSeconds, startedAtMs]);
 
   // Flashcards da fila de revisão
   const [revealedErrorIds, setRevealedErrorIds] = useState<Set<string>>(
@@ -246,16 +186,6 @@ export function TodayClient({
       playlistMedia,
     ]
   );
-
-  // Tick baseado em Date.now() — imune a throttling de aba em segundo plano
-  useEffect(() => {
-    if (startedAtMs === null) return;
-    setNowTickMs(Date.now());
-    const interval = setInterval(() => {
-      setNowTickMs(Date.now());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [startedAtMs]);
 
   // Tópicos filtrados e ordenados (Vermelho e Prioridade Alta primeiro)
   const blockTopics = useMemo(() => {
@@ -362,30 +292,8 @@ export function TodayClient({
     Math.round((totalMinutesDoneToday / Math.max(1, dailyGoal)) * 100)
   );
   const sundayLocked = isSundayLockActive(activePlan.lock_schedule_until_sunday);
-  const remainingSeconds = Math.max(
-    0,
-    plannedMinutesForBlock * 60 - elapsedSeconds
-  );
-
-  function toggleTimer() {
-    if (startedAtMs !== null) {
-      const gained = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
-      setAccumulatedSeconds((prev) => prev + gained);
-      setStartedAtMs(null);
-    } else {
-      const now = Date.now();
-      setNowTickMs(now);
-      setStartedAtMs(now);
-    }
-  }
-
-  function resetTimer() {
-    setStartedAtMs(null);
-    setAccumulatedSeconds(0);
-  }
 
   function handleSelectBlock(block: BlockCode) {
-    resetTimer();
     setSelectedBlock(block);
     setSessionFeedback(null);
   }
@@ -393,60 +301,49 @@ export function TodayClient({
   function handleToggleRescue() {
     const next = !rescueMode;
     setRescueMode(next);
-    resetTimer();
     setSelectedBlock(next ? "RESGATE" : "A_ESPECIFICO");
     setSessionFeedback(null);
   }
 
-  function handleSaveSession() {
-    if (!activePlan) return;
-    if (startedAtMs !== null) {
-      const gained = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
-      setAccumulatedSeconds((prev) => prev + gained);
-      setStartedAtMs(null);
-    }
+  async function handleSaveSession(
+    computedMinutes: number,
+    notes: string
+  ): Promise<boolean> {
+    if (!activePlan) return false;
     setSessionFeedback(null);
-
-    const computedMinutes = manualMinutesOverride
-      ? Number(manualMinutesOverride)
-      : Math.max(1, Math.round(elapsedSeconds / 60));
 
     if (!computedMinutes || computedMinutes < 1) {
       setSessionFeedback({
         type: "error",
         text: "Rode o cronômetro ou informe os minutos estudados para salvar.",
       });
-      return;
+      return false;
     }
 
-    startTransition(async () => {
-      const res = await logStudySessionAction({
-        planId: activePlan.id,
-        topicId:
-          selectedBlock === "A_ESPECIFICO" ||
-          selectedBlock === "B_BASICO_JURIDICO"
-            ? effectiveTopicId || null
-            : null,
-        blockCode: selectedBlock,
-        plannedMinutes: plannedMinutesForBlock,
-        actualMinutes: computedMinutes,
-        notes: sessionNotes,
-      });
-
-      if (res.error) {
-        setSessionFeedback({ type: "error", text: res.error });
-        return;
-      }
-
-      resetTimer();
-      setManualMinutesOverride("");
-      setSessionNotes("");
-      setSessionFeedback({
-        type: "success",
-        text: `Sessão de ${computedMinutes} min registrada em ${BLOCK_LABELS[selectedBlock].short}!`,
-      });
-      router.refresh();
+    const res = await logStudySessionAction({
+      planId: activePlan.id,
+      topicId:
+        selectedBlock === "A_ESPECIFICO" ||
+        selectedBlock === "B_BASICO_JURIDICO"
+          ? effectiveTopicId || null
+          : null,
+      blockCode: selectedBlock,
+      plannedMinutes: plannedMinutesForBlock,
+      actualMinutes: computedMinutes,
+      notes,
     });
+
+    if (res.error) {
+      setSessionFeedback({ type: "error", text: res.error });
+      return false;
+    }
+
+    setSessionFeedback({
+      type: "success",
+      text: `Sessão de ${computedMinutes} min registrada em ${BLOCK_LABELS[selectedBlock].short}!`,
+    });
+    router.refresh();
+    return true;
   }
 
   return (
@@ -970,115 +867,15 @@ export function TodayClient({
             </div>
           )}
 
-          {/* Display do Relógio */}
-          <div className="rounded-2xl border border-[#E7E3DA] bg-[#FAF8F4] px-6 py-8 text-center">
-            <div className="mx-auto mb-5 max-w-xs">
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#E7E3DA]">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${
-                    rescueMode ? "bg-amber-600" : "bg-emerald-700"
-                  }`}
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      Math.round(
-                        (elapsedSeconds /
-                          Math.max(1, plannedMinutesForBlock * 60)) *
-                          100
-                      )
-                    )}%`,
-                  }}
-                />
-              </div>
-            </div>
-
-            <p className="font-mono tabular-nums text-5xl font-semibold tracking-tight text-[#1F1D1A] md:text-6xl">
-              {formatClock(remainingSeconds)}
-            </p>
-            <p className="mt-2.5 text-xs text-[#6B655C]">
-              Tempo líquido decorrido:{" "}
-              <strong className="font-mono tabular-nums text-emerald-800">
-                {formatClock(elapsedSeconds)}
-              </strong>
-            </p>
-
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-              <button
-                type="button"
-                onClick={toggleTimer}
-                className={`inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-semibold shadow-xs transition-all ${
-                  isRunning
-                    ? "bg-amber-600 text-white hover:bg-amber-700"
-                    : "bg-emerald-800 text-white hover:bg-emerald-900"
-                }`}
-              >
-                {isRunning ? (
-                  <>
-                    <Pause className="h-4 w-4" />
-                    <span>Pausar Foco</span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="h-4 w-4" />
-                    <span>{elapsedSeconds > 0 ? "Retomar Foco" : "Iniciar Bloco"}</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={resetTimer}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E0D6] bg-white px-4 py-2.5 text-xs font-medium text-[#57524A] hover:bg-[#F1EEE7]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Zerar</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Registro da Sessão */}
-          <div className="grid gap-3 md:grid-cols-3">
-            <input
-              type="number"
-              min="1"
-              max="600"
-              value={manualMinutesOverride}
-              onChange={(e) => setManualMinutesOverride(e.target.value)}
-              placeholder={`Minutos (auto: ${Math.max(1, Math.round(elapsedSeconds / 60))}m)`}
-              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400"
-            />
-            <input
-              type="text"
-              value={sessionNotes}
-              onChange={(e) => setSessionNotes(e.target.value)}
-              placeholder="Nota curta da sessão (opcional)"
-              className="rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-xs text-stone-900 placeholder:text-stone-400 md:col-span-2"
-            />
-          </div>
-
-          {sessionFeedback && (
-            <div
-              className={`rounded-lg px-3 py-2 text-xs ${
-                sessionFeedback.type === "error"
-                  ? "border border-rose-200 bg-rose-50/90 text-rose-900"
-                  : "border border-emerald-200 bg-emerald-50/90 text-emerald-900"
-              }`}
-            >
-              {sessionFeedback.text}
-            </div>
-          )}
-
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={handleSaveSession}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-stone-900 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-stone-800 disabled:opacity-50"
-          >
-            <Save className="h-4 w-4" />
-            <span>
-              {isPending ? "Salvando..." : "Encerrar e Registrar Tempo Líquido"}
-            </span>
-          </button>
+          {/* Widget Isolado do Relógio (zero re-render no resto da página) */}
+          <StudyTimerWidget
+            blockCode={selectedBlock}
+            plannedMinutes={plannedMinutesForBlock}
+            rescueMode={rescueMode}
+            isSaving={isPending}
+            feedback={sessionFeedback}
+            onSaveSession={handleSaveSession}
+          />
         </section>
 
         {/* COLUNA DIREITA: FILA DE REVISÃO 24h/7d/30d + CASO RÁPIDO + LOG DO DIA */}

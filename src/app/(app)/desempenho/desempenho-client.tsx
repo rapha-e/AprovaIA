@@ -13,9 +13,13 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import { evaluateDrillMetrics } from "@/lib/mentor-engine";
+import {
+  estimateCourseCompletion,
+  evaluateDrillMetrics,
+} from "@/lib/mentor-engine";
 import type {
   AiUsageLog,
+  CourseMapping,
   ErrorNotebookEntry,
   QuestionDrill,
   StudyPlan,
@@ -39,6 +43,7 @@ export function DesempenhoClient({
   sessions7d,
   errors,
   aiLogs,
+  courseLessons,
 }: {
   activePlan: StudyPlan | null;
   topics: SyllabusTopic[];
@@ -46,6 +51,7 @@ export function DesempenhoClient({
   sessions7d: StudySession[];
   errors: ErrorNotebookEntry[];
   aiLogs: AiUsageLog[];
+  courseLessons: CourseMapping[];
 }) {
   const [rebalanceLoading, setRebalanceLoading] = useState(false);
   const [rebalanceData, setRebalanceData] = useState<RebalanceResponse | null>(
@@ -78,6 +84,18 @@ export function DesempenhoClient({
     ).length;
     return Math.round((valid / topics.length) * 100);
   }, [topics]);
+
+  const courseForecast = useMemo(() => {
+    const contentMinutesPerDay = Math.round(
+      ((activePlan?.daily_target_minutes ?? 180) *
+        ((activePlan?.ratio_specific ?? 50) + (activePlan?.ratio_basic ?? 30))) /
+        100
+    );
+    return estimateCourseCompletion({
+      lessons: courseLessons,
+      dailyStudyMinutesForContent: contentMinutesPerDay,
+    });
+  }, [courseLessons, activePlan]);
 
   const weeklyMinutes = useMemo(() => {
     const total = sessions7d.reduce((acc, s) => acc + s.actual_minutes, 0);
@@ -363,6 +381,36 @@ export function DesempenhoClient({
               </div>
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Previsão Automática de Conclusão do Curso Sincronizado */}
+      {courseForecast.totalLessons > 0 && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-5">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+              Previsão de Conclusão do Curso Sincronizado
+            </p>
+            <p className="mt-1 text-sm font-semibold text-stone-900">
+              {courseForecast.completedLessons}/{courseForecast.totalLessons}{" "}
+              aulas concluídas · Faltam{" "}
+              <span className="font-mono text-emerald-800">
+                {courseForecast.remainingHours}h
+              </span>{" "}
+              de conteúdo
+            </p>
+            <p className="mt-0.5 text-xs text-stone-600">
+              {courseForecast.estimatedFinishDateLabel
+                ? `No seu ritmo configurado (${Math.round(((activePlan.daily_target_minutes * (activePlan.ratio_specific + activePlan.ratio_basic)) / 100) / 60 * 10) / 10}h/dia de conteúdo), previsão de conclusão em ${courseForecast.estimatedDays} dias (${courseForecast.estimatedFinishDateLabel}).`
+                : "Parabéns! 100% das aulas sincronizadas foram concluídas."}
+            </p>
+          </div>
+          <Link
+            href="/"
+            className="rounded-xl bg-emerald-800 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
+          >
+            Abrir Playlist de Hoje →
+          </Link>
         </section>
       )}
 

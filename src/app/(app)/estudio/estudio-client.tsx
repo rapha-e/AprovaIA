@@ -21,6 +21,7 @@ import {
   Square,
   Volume2,
 } from "lucide-react";
+import { createErrorEntryAction } from "@/app/(app)/erros/actions";
 import type {
   AudioSummaryContent,
   MindMapContent,
@@ -116,6 +117,8 @@ export function EstudioClient({
   const [isRecording, setIsRecording] = useState(false);
   const [evaluatingOral, setEvaluatingOral] = useState(false);
   const [oralEval, setOralEval] = useState<OralEval | null>(null);
+  const [sendingGaps, setSendingGaps] = useState(false);
+  const [gapsSentMsg, setGapsSentMsg] = useState<string | null>(null);
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
 
   const selectedTopic = useMemo(
@@ -1028,6 +1031,48 @@ export function EstudioClient({
                 </strong>{" "}
                 {oralEval.ideal_answer_summary}
               </div>
+
+              {oralEval.missing_points.length > 0 && selectedTopic && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={sendingGaps}
+                    onClick={async () => {
+                      if (!activePlan || !selectedTopic || !oralEval) return;
+                      setSendingGaps(true);
+                      setGapsSentMsg(null);
+                      try {
+                        for (const gap of oralEval.missing_points.slice(0, 3)) {
+                          await createErrorEntryAction({
+                            planId: activePlan.id,
+                            topicId: selectedTopic.id,
+                            discipline: selectedTopic.discipline,
+                            outcomeType: "BRANCO_OU_DUVIDA",
+                            rootCause: "BASE",
+                            poisonAssertion: `[Arguição Oral] Lacuna: ${gap}`,
+                            goldenRule: oralEval.ideal_answer_summary.slice(0, 380),
+                          });
+                        }
+                        setGapsSentMsg(
+                          "Lacunas enviadas para o Caderno de Erros (revisão em 24h)!"
+                        );
+                      } finally {
+                        setSendingGaps(false);
+                      }
+                    }}
+                    className="rounded-xl bg-rose-700 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-800 disabled:opacity-50"
+                  >
+                    {sendingGaps
+                      ? "Enviando..."
+                      : "Enviar lacunas para o Caderno de Erros (24h)"}
+                  </button>
+                  {gapsSentMsg && (
+                    <span className="text-xs font-semibold text-emerald-800">
+                      {gapsSentMsg}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

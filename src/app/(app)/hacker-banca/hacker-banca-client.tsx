@@ -404,6 +404,20 @@ export function HackerBancaClient({
                       <strong className="text-emerald-800">Como treinar:</strong>{" "}
                       {topic.how_to_train}
                     </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Link
+                        href="/estudio"
+                        className="rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                      >
+                        Estúdio (Mapa / Áudio) →
+                      </Link>
+                      <Link
+                        href="/bateria"
+                        className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-[#44403C] ring-1 ring-[#E7E3DA] hover:bg-[#F1EEE7]"
+                      >
+                        Treinar Micro-Bateria →
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>

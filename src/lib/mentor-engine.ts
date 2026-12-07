@@ -206,3 +206,45 @@ export function buildDailyPlaylist(params: {
     remainingInScope: pending.length,
   };
 }
+
+export interface CourseForecast {
+  totalLessons: number;
+  completedLessons: number;
+  remainingHours: number;
+  estimatedDays: number;
+  estimatedFinishDateLabel: string | null;
+}
+
+export function estimateCourseCompletion(params: {
+  lessons: CourseMapping[];
+  dailyStudyMinutesForContent: number;
+}): CourseForecast {
+  const { lessons, dailyStudyMinutesForContent } = params;
+  const totalLessons = lessons.length;
+  const completedLessons = lessons.filter((l) => l.completed).length;
+  const remainingSeconds = lessons
+    .filter((l) => !l.completed)
+    .reduce(
+      (acc, l) => acc + (l.duration_seconds > 0 ? l.duration_seconds : 1200),
+      0
+    );
+
+  const remainingHours = Number((remainingSeconds / 3600).toFixed(1));
+  const dailySec = Math.max(1800, dailyStudyMinutesForContent * 60);
+  const estimatedDays =
+    remainingSeconds > 0 ? Math.ceil(remainingSeconds / dailySec) : 0;
+
+  let estimatedFinishDateLabel: string | null = null;
+  if (estimatedDays > 0) {
+    const finish = new Date(Date.now() + estimatedDays * 24 * 60 * 60 * 1000);
+    estimatedFinishDateLabel = finish.toLocaleDateString("pt-BR");
+  }
+
+  return {
+    totalLessons,
+    completedLessons,
+    remainingHours,
+    estimatedDays,
+    estimatedFinishDateLabel,
+  };
+}

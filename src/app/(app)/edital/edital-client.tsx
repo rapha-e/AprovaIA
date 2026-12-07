@@ -29,6 +29,7 @@ import type {
 import {
   addCourseMappingAction,
   createManualTopicAction,
+  deduplicatePlanTopicsAction,
   deleteTopicAction,
   toggleCourseMappingAction,
   updateTopicAction,
@@ -159,7 +160,19 @@ export function EditalClient({
     ).length;
     const bridges = topics.filter((t) => t.is_cross_domain_bridge).length;
     const linked = mappings.length;
-    return { total, validated, bridges, linked };
+    const seenKeys = new Set<string>();
+    let duplicates = 0;
+    for (const t of topics) {
+      const k = `${t.discipline}::${t.topic}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (seenKeys.has(k)) duplicates += 1;
+      else seenKeys.add(k);
+    }
+    return { total, validated, bridges, linked, duplicates };
   }, [topics, mappings]);
 
   if (!activePlan) {
@@ -259,6 +272,23 @@ export function EditalClient({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {stats.duplicates > 0 && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => {
+                startTransition(async () => {
+                  const res = await deduplicatePlanTopicsAction(activePlan.id);
+                  if (res.error) setFeedback(res.error);
+                  router.refresh();
+                });
+              }}
+              className="rounded-lg border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+            >
+              Limpar {stats.duplicates}{" "}
+              {stats.duplicates === 1 ? "Duplicata" : "Duplicatas"}
+            </button>
+          )}
           <Link
             href="/onboarding"
             className="rounded-lg border border-stone-200 bg-[#F5F3EE] px-3.5 py-2 text-xs font-medium text-stone-800 hover:bg-stone-200"

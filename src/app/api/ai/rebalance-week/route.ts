@@ -9,6 +9,8 @@ import type { RebalanceWeekOutputSchema } from "@/lib/ai-schemas";
 
 type RebalanceWeekOutput = z.infer<typeof RebalanceWeekOutputSchema>;
 
+export const maxDuration = 60;
+
 const RequestSchema = z.object({
   planId: z.string().uuid(),
   manualJsonInput: z.string().optional(),

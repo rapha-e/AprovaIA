@@ -166,27 +166,33 @@ export async function recalculateIncidenceAction(
     countByDiscipline.set(dKey, (countByDiscipline.get(dKey) ?? 0) + 1);
   }
 
-  // Atualiza incidence_score de cada tópico (direto pelo topic_id ou fallback pela disciplina)
-  let updatedTopics = 0;
-  for (const t of tList) {
+  // Atualiza incidence_score em paralelo (em lotes de 20) evitando N+1 sequencial
+  const updates = tList.map((t) => {
     const direct = countByTopic.get(t.id) ?? 0;
-    const discFallback =
-      direct > 0 ? direct : countByDiscipline.get(t.discipline.trim().toLowerCase()) ?? 0;
+    const score =
+      direct > 0
+        ? direct
+        : countByDiscipline.get(t.discipline.trim().toLowerCase()) ?? 0;
+    return { id: t.id, score };
+  });
 
-    await supabase
-      .from("syllabus_topics")
-      .update({
-        incidence_score: discFallback,
-      })
-      .eq("id", t.id)
-      .eq("user_id", user.id);
-
-    updatedTopics += 1;
+  const batchSize = 20;
+  for (let i = 0; i < updates.length; i += batchSize) {
+    const chunk = updates.slice(i, i + batchSize);
+    await Promise.all(
+      chunk.map((u) =>
+        supabase
+          .from("syllabus_topics")
+          .update({ incidence_score: u.score })
+          .eq("id", u.id)
+          .eq("user_id", user.id)
+      )
+    );
   }
 
   revalidatePath("/edital");
   revalidatePath("/corpus");
-  return { updatedTopics };
+  return { updatedTopics: updates.length };
 }
 
 export async function linkQuestionTopicAction(

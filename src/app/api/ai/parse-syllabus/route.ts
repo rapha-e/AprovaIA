@@ -10,6 +10,8 @@ import type { ParseSyllabusOutputSchema } from "@/lib/ai-schemas";
 
 type ParseSyllabusOutput = z.infer<typeof ParseSyllabusOutputSchema>;
 
+export const maxDuration = 60;
+
 const MAX_PDF_BYTES = 4 * 1024 * 1024; // 4 MB (seguro para Vercel Serverless)
 
 const RequestSchema = z.object({
@@ -177,22 +179,72 @@ export async function POST(request: Request) {
       );
     }
 
-    const rows = topics.map((t) => ({
-      user_id: user.id,
-      plan_id: body.planId,
-      area: t.area,
-      discipline: t.discipline.trim(),
-      topic: t.topic.trim(),
-      subtopic: t.subtopic?.trim() || null,
-      priority: t.priority,
-      is_cross_domain_bridge: Boolean(t.is_cross_domain_bridge),
-      thermometer: "NEUTRO" as const,
-      status: "NAO_INICIADO" as const,
-    }));
+    // Deduplicação contra tópicos já cadastrados no plano
+    const { data: existingTopics } = await supabase
+      .from("syllabus_topics")
+      .select("discipline, topic")
+      .eq("plan_id", body.planId)
+      .eq("user_id", user.id);
+
+    const normalizeKey = (d: string, t: string) =>
+      `${d}::${t}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const existingKeys = new Set(
+      ((existingTopics ?? []) as { discipline: string; topic: string }[]).map(
+        (et) => normalizeKey(et.discipline, et.topic)
+      )
+    );
+
+    const uniqueRows: {
+      user_id: string;
+      plan_id: string;
+      area: "ESPECIFICO" | "BASICO_JURIDICO";
+      discipline: string;
+      topic: string;
+      subtopic: string | null;
+      priority: "ALTA" | "MEDIA" | "BAIXA";
+      is_cross_domain_bridge: boolean;
+      thermometer: "NEUTRO";
+      status: "NAO_INICIADO";
+    }[] = [];
+
+    for (const t of topics) {
+      const key = normalizeKey(t.discipline, t.topic);
+      if (existingKeys.has(key)) continue;
+      existingKeys.add(key);
+      uniqueRows.push({
+        user_id: user.id,
+        plan_id: body.planId,
+        area: t.area,
+        discipline: t.discipline.trim(),
+        topic: t.topic.trim(),
+        subtopic: t.subtopic?.trim() || null,
+        priority: t.priority,
+        is_cross_domain_bridge: Boolean(t.is_cross_domain_bridge),
+        thermometer: "NEUTRO" as const,
+        status: "NAO_INICIADO" as const,
+      });
+    }
+
+    if (uniqueRows.length === 0) {
+      return NextResponse.json({
+        status: "OK",
+        insertedCount: 0,
+        skippedDuplicates: topics.length,
+        modelTier: result.modelTier,
+        modelName: result.modelName,
+        estimatedCostUsd: result.estimatedCostUsd,
+      });
+    }
 
     const { data: inserted, error } = await supabase
       .from("syllabus_topics")
-      .insert(rows)
+      .insert(uniqueRows)
       .select("id");
 
     if (error) {
@@ -201,7 +253,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       status: "OK",
-      insertedCount: inserted?.length ?? rows.length,
+      insertedCount: inserted?.length ?? uniqueRows.length,
+      skippedDuplicates: topics.length - uniqueRows.length,
       modelTier: result.modelTier,
       modelName: result.modelName,
       estimatedCostUsd: result.estimatedCostUsd,

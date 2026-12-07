@@ -9,6 +9,8 @@ import type { MapCourseOutputSchema } from "@/lib/ai-schemas";
 
 type MapCourseOutput = z.infer<typeof MapCourseOutputSchema>;
 
+export const maxDuration = 60;
+
 const CapturedLessonSchema = z.object({
   title: z.string().min(2),
   url: z.string().url(),

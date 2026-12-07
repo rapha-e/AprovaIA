@@ -127,8 +127,53 @@ export function TodayClient({
     return blocks.blockC;
   }, [selectedBlock, blocks, activePlan]);
 
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
+  const [accumulatedSeconds, setAccumulatedSeconds] = useState(0);
+  const [startedAtMs, setStartedAtMs] = useState<number | null>(null);
+  const [nowTickMs, setNowTickMs] = useState<number>(() => Date.now());
+  const isRunning = startedAtMs !== null;
+  const elapsedSeconds =
+    accumulatedSeconds +
+    (startedAtMs !== null
+      ? Math.max(0, Math.floor((nowTickMs - startedAtMs) / 1000))
+      : 0);
+
+  // Restaura timer em andamento após F5 acidental (localStorage)
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("aprovaia_timer_v1");
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as {
+        blockCode?: BlockCode;
+        accumulatedSeconds?: number;
+        startedAtMs?: number | null;
+      };
+      if (parsed.blockCode) setSelectedBlock(parsed.blockCode);
+      if (typeof parsed.accumulatedSeconds === "number") {
+        setAccumulatedSeconds(parsed.accumulatedSeconds);
+      }
+      if (typeof parsed.startedAtMs === "number") {
+        setStartedAtMs(parsed.startedAtMs);
+        setNowTickMs(Date.now());
+      }
+    } catch {
+      // ignora erro de storage
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "aprovaia_timer_v1",
+        JSON.stringify({
+          blockCode: selectedBlock,
+          accumulatedSeconds,
+          startedAtMs,
+        })
+      );
+    } catch {
+      // ignora erro de storage
+    }
+  }, [selectedBlock, accumulatedSeconds, startedAtMs]);
 
   // Flashcards da fila de revisão
   const [revealedErrorIds, setRevealedErrorIds] = useState<Set<string>>(
@@ -184,24 +229,33 @@ export function TodayClient({
       buildDailyPlaylist({
         lessons: mappings,
         plannedMinutes: plannedMinutesForBlock,
+        reservePracticeMinutes:
+          selectedBlock === "A_ESPECIFICO"
+            ? 15
+            : selectedBlock === "B_BASICO_JURIDICO"
+              ? 10
+              : 0,
         disciplineName: effectivePlaylistDiscipline,
         mediaFilter: playlistMedia,
       }),
     [
       mappings,
       plannedMinutesForBlock,
+      selectedBlock,
       effectivePlaylistDiscipline,
       playlistMedia,
     ]
   );
 
+  // Tick baseado em Date.now() — imune a throttling de aba em segundo plano
   useEffect(() => {
-    if (!isRunning) return;
+    if (startedAtMs === null) return;
+    setNowTickMs(Date.now());
     const interval = setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
+      setNowTickMs(Date.now());
     }, 1000);
     return () => clearInterval(interval);
-  }, [isRunning]);
+  }, [startedAtMs]);
 
   // Tópicos filtrados e ordenados (Vermelho e Prioridade Alta primeiro)
   const blockTopics = useMemo(() => {
@@ -313,9 +367,25 @@ export function TodayClient({
     plannedMinutesForBlock * 60 - elapsedSeconds
   );
 
+  function toggleTimer() {
+    if (startedAtMs !== null) {
+      const gained = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+      setAccumulatedSeconds((prev) => prev + gained);
+      setStartedAtMs(null);
+    } else {
+      const now = Date.now();
+      setNowTickMs(now);
+      setStartedAtMs(now);
+    }
+  }
+
+  function resetTimer() {
+    setStartedAtMs(null);
+    setAccumulatedSeconds(0);
+  }
+
   function handleSelectBlock(block: BlockCode) {
-    setIsRunning(false);
-    setElapsedSeconds(0);
+    resetTimer();
     setSelectedBlock(block);
     setSessionFeedback(null);
   }
@@ -323,15 +393,18 @@ export function TodayClient({
   function handleToggleRescue() {
     const next = !rescueMode;
     setRescueMode(next);
-    setIsRunning(false);
-    setElapsedSeconds(0);
+    resetTimer();
     setSelectedBlock(next ? "RESGATE" : "A_ESPECIFICO");
     setSessionFeedback(null);
   }
 
   function handleSaveSession() {
     if (!activePlan) return;
-    setIsRunning(false);
+    if (startedAtMs !== null) {
+      const gained = Math.max(0, Math.floor((Date.now() - startedAtMs) / 1000));
+      setAccumulatedSeconds((prev) => prev + gained);
+      setStartedAtMs(null);
+    }
     setSessionFeedback(null);
 
     const computedMinutes = manualMinutesOverride
@@ -365,7 +438,7 @@ export function TodayClient({
         return;
       }
 
-      setElapsedSeconds(0);
+      resetTimer();
       setManualMinutesOverride("");
       setSessionNotes("");
       setSessionFeedback({
@@ -932,7 +1005,7 @@ export function TodayClient({
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
-                onClick={() => setIsRunning((r) => !r)}
+                onClick={toggleTimer}
                 className={`inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-xs font-semibold shadow-xs transition-all ${
                   isRunning
                     ? "bg-amber-600 text-white hover:bg-amber-700"
@@ -954,10 +1027,7 @@ export function TodayClient({
 
               <button
                 type="button"
-                onClick={() => {
-                  setIsRunning(false);
-                  setElapsedSeconds(0);
-                }}
+                onClick={resetTimer}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E0D6] bg-white px-4 py-2.5 text-xs font-medium text-[#57524A] hover:bg-[#F1EEE7]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />

@@ -173,3 +173,63 @@ export async function toggleCourseMappingAction(
   revalidatePath("/edital");
   return {};
 }
+
+export async function deduplicatePlanTopicsAction(
+  planId: string
+): Promise<{ removedCount?: number; error?: string }> {
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase não configurado." };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Não autenticado." };
+
+  const { data: topics } = await supabase
+    .from("syllabus_topics")
+    .select("id, discipline, topic, created_at")
+    .eq("plan_id", planId)
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+
+  const list = (topics ?? []) as {
+    id: string;
+    discipline: string;
+    topic: string;
+  }[];
+
+  const seen = new Set<string>();
+  const duplicateIds: string[] = [];
+
+  for (const t of list) {
+    const key = `${t.discipline}::${t.topic}`
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (seen.has(key)) {
+      duplicateIds.push(t.id);
+    } else {
+      seen.add(key);
+    }
+  }
+
+  if (duplicateIds.length === 0) {
+    return { removedCount: 0 };
+  }
+
+  const { error } = await supabase
+    .from("syllabus_topics")
+    .delete()
+    .in("id", duplicateIds)
+    .eq("user_id", user.id);
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/");
+  revalidatePath("/edital");
+  revalidatePath("/bateria");
+  return { removedCount: duplicateIds.length };
+}

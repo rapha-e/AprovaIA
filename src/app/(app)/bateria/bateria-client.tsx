@@ -53,6 +53,9 @@ export function BateriaClient({
       : topics[0]?.id ?? ""
   );
   const [questionCount, setQuestionCount] = useState(5);
+  const [questionFormat, setQuestionFormat] = useState<
+    "CERTO_ERRADO" | "MULTIPLA_ESCOLHA"
+  >(Number(activePlan?.penalty_factor ?? 0) > 0 ? "CERTO_ERRADO" : "MULTIPLA_ESCOLHA");
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [questions, setQuestions] = useState<GeneratedQuestion[]>([]);
   const [generationMeta, setGenerationMeta] = useState<{
@@ -132,6 +135,7 @@ export function BateriaClient({
           planId: activePlan.id,
           topicId: selectedTopicId,
           count: questionCount,
+          questionFormat,
           forceRefresh,
           manualJsonInput: withManualJson ? manualJson : undefined,
         }),
@@ -325,7 +329,7 @@ export function BateriaClient({
           {/* Controles de geração */}
           <div className="space-y-4 rounded-2xl border border-stone-200 bg-white shadow-xs p-5">
             <div className="grid gap-3 md:grid-cols-12">
-              <div className="space-y-1 md:col-span-7">
+              <div className="space-y-1 md:col-span-5">
                 <label className="text-xs font-medium text-stone-600">
                   Tópico do Edital para Validar
                 </label>
@@ -346,6 +350,24 @@ export function BateriaClient({
                       </option>
                     ))
                   )}
+                </select>
+              </div>
+
+              <div className="space-y-1 md:col-span-2">
+                <label className="text-xs font-medium text-stone-600">
+                  Estilo da Banca
+                </label>
+                <select
+                  value={questionFormat}
+                  onChange={(e) =>
+                    setQuestionFormat(
+                      e.target.value as "CERTO_ERRADO" | "MULTIPLA_ESCOLHA"
+                    )
+                  }
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-2.5 py-2 text-xs text-stone-900"
+                >
+                  <option value="CERTO_ERRADO">Certo / Errado</option>
+                  <option value="MULTIPLA_ESCOLHA">Múltipla Escolha</option>
                 </select>
               </div>
 

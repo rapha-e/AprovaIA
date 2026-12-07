@@ -112,14 +112,19 @@ export function evaluateDrillMetrics(params: {
 
 export function isSundayLockActive(lockScheduleUntilSunday: boolean): boolean {
   if (!lockScheduleUntilSunday) return false;
-  const today = new Date().getDay(); // 0 = Domingo
-  return today !== 0;
+  // Timezone explícito evita Hydration Mismatch #418 entre servidor UTC e navegador BRT
+  const weekday = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    timeZone: "America/Sao_Paulo",
+  }).format(new Date());
+  return weekday !== "Sun";
 }
 
 export interface DailyPlaylistResult {
   todayItems: CourseMapping[];
   totalPlannedSeconds: number;
   remainingBudgetSeconds: number;
+  practiceReserveMinutes: number;
   completedInScope: number;
   totalInScope: number;
   remainingInScope: number;
@@ -137,12 +142,19 @@ export function formatDurationShort(totalSeconds: number): string {
 export function buildDailyPlaylist(params: {
   lessons: CourseMapping[];
   plannedMinutes: number;
+  reservePracticeMinutes?: number;
   disciplineName?: string | null;
   topicId?: string | null;
   mediaFilter: "VIDEO" | "PDF" | "ALL";
 }): DailyPlaylistResult {
-  const { lessons, plannedMinutes, disciplineName, topicId, mediaFilter } =
-    params;
+  const {
+    lessons,
+    plannedMinutes,
+    reservePracticeMinutes = 0,
+    disciplineName,
+    topicId,
+    mediaFilter,
+  } = params;
 
   const filtered = lessons
     .filter((l) => {
@@ -162,8 +174,11 @@ export function buildDailyPlaylist(params: {
   const completedInScope = filtered.filter((l) => l.completed).length;
   const pending = filtered.filter((l) => !l.completed);
 
-  // Deixa ~15% de margem ou usa o orçamento integral em segundos
-  const budgetSeconds = Math.max(60, plannedMinutes * 60);
+  const effectiveReserve =
+    plannedMinutes > reservePracticeMinutes + 15 ? reservePracticeMinutes : 0;
+  const studyMinutes = Math.max(15, plannedMinutes - effectiveReserve);
+  const budgetSeconds = studyMinutes * 60;
+
   const todayItems: CourseMapping[] = [];
   let accSeconds = 0;
 
@@ -184,7 +199,8 @@ export function buildDailyPlaylist(params: {
   return {
     todayItems,
     totalPlannedSeconds: accSeconds,
-    remainingBudgetSeconds: Math.max(0, budgetSeconds - accSeconds),
+    remainingBudgetSeconds: Math.max(0, plannedMinutes * 60 - accSeconds),
+    practiceReserveMinutes: effectiveReserve,
     completedInScope,
     totalInScope: filtered.length,
     remainingInScope: pending.length,

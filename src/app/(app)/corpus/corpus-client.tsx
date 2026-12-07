@@ -595,12 +595,20 @@ export function CorpusClient({
                 <ExternalLink className="h-3 w-3" />
               </a>
               <a
-                href={`https://www.pciconcursos.com.br/provas/${encodeURIComponent(activePlan.banca_name.toLowerCase())}`}
+                href={
+                  /pr[eé]-edital|misto|indefinida/i.test(activePlan.banca_name)
+                    ? "https://www.pciconcursos.com.br/provas/"
+                    : `https://www.pciconcursos.com.br/provas/${encodeURIComponent(activePlan.banca_name.toLowerCase())}`
+                }
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-sky-800 ring-1 ring-stone-200 hover:bg-[#F5F3EE]"
               >
-                <span>PCI Concursos ({activePlan.banca_name})</span>
+                <span>
+                  {/pr[eé]-edital|misto|indefinida/i.test(activePlan.banca_name)
+                    ? "PCI Concursos (Todas as Bancas)"
+                    : `PCI Concursos (${activePlan.banca_name})`}
+                </span>
                 <ExternalLink className="h-3 w-3" />
               </a>
               <a

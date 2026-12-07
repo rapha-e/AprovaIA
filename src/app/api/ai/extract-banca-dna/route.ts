@@ -10,6 +10,8 @@ import type { ExtractBancaDnaOutputSchema } from "@/lib/ai-schemas";
 
 type ExtractBancaDnaOutput = z.infer<typeof ExtractBancaDnaOutputSchema>;
 
+export const maxDuration = 60;
+
 const RequestSchema = z.object({
   planId: z.string().uuid(),
   disciplineFilter: z.string().optional(),

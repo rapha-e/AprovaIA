@@ -14,6 +14,8 @@ import type { DiscursiveDrill } from "@/types/database";
 type GeneratedCaseOutput = z.infer<typeof GenerateCrossBridgeCaseOutputSchema>;
 type EvaluatedDiscursiveOutput = z.infer<typeof EvaluateDiscursiveOutputSchema>;
 
+export const maxDuration = 60;
+
 const GenerateCaseRequestSchema = z.object({
   action: z.literal("generate_case"),
   planId: z.string().uuid(),

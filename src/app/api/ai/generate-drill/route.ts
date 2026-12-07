@@ -11,10 +11,13 @@ import type { GeneratedQuestion } from "@/types/database";
 
 type GenerateDrillOutput = z.infer<typeof GenerateDrillOutputSchema>;
 
+export const maxDuration = 60;
+
 const RequestSchema = z.object({
   planId: z.string().uuid(),
   topicId: z.string().uuid(),
   count: z.coerce.number().int().min(3).max(10).default(5),
+  questionFormat: z.enum(["CERTO_ERRADO", "MULTIPLA_ESCOLHA"]).optional(),
   forceRefresh: z.boolean().default(false),
   manualJsonInput: z.string().optional(),
 });
@@ -61,7 +64,8 @@ export async function POST(request: Request) {
     }
 
     const questionFormat =
-      Number(plan.penalty_factor) > 0 ? "CERTO_ERRADO" : "MULTIPLA_ESCOLHA";
+      body.questionFormat ??
+      (Number(plan.penalty_factor) > 0 ? "CERTO_ERRADO" : "MULTIPLA_ESCOLHA");
 
     // Busca DNA da Banca + até 3 exemplos reais (Context Pruning)
     const [{ data: dnaProfile }, { data: pastExamples }] = await Promise.all([
@@ -170,6 +174,7 @@ export async function POST(request: Request) {
               .eq("user_id", user.id)
               .eq("plan_id", plan.id)
               .eq("topic_id", topic.id)
+              .eq("question_format", questionFormat)
               .order("created_at", { ascending: false })
               .limit(body.count);
 

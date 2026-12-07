@@ -13,6 +13,9 @@ const CapturedLessonSchema = z.object({
   title: z.string().min(2),
   url: z.string().url(),
   disciplineHint: z.string().optional(),
+  materialType: z
+    .enum(["PDF", "VIDEO", "PDF_E_VIDEO", "QUESTOES"])
+    .optional(),
 });
 
 const RequestSchema = z.object({
@@ -72,10 +75,10 @@ export async function POST(request: Request) {
     const capturedBlock =
       body.capturedLessons && body.capturedLessons.length > 0
         ? body.capturedLessons
-            .slice(0, 150)
+            .slice(0, 220)
             .map(
               (l, idx) =>
-                `${idx + 1}. ${l.disciplineHint ? `[${l.disciplineHint}] ` : ""}${l.title} => URL: ${l.url}`
+                `${idx + 1}. ${l.disciplineHint ? `[${l.disciplineHint}] ` : ""}${l.materialType ? `(${l.materialType}) ` : ""}${l.title} => URL: ${l.url}`
             )
             .join("\n")
         : null;

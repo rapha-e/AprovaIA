@@ -41,7 +41,10 @@ export function getRoutePolicy(taskType: AITaskType): RoutePolicy {
         tier: "TIER_1_FAST",
         model: models.TIER_1_FAST,
         fallbackModels: ["gemini-3.5-flash-lite", "gemini-2.5-flash"],
-        maxOutputTokens: taskType === "PARSE_SYLLABUS" ? 8192 : 3072,
+        maxOutputTokens:
+          taskType === "PARSE_SYLLABUS" || taskType === "MAP_COURSE"
+            ? 8192
+            : 3072,
         temperature: 0.2,
         inputCostPer1MUsd: 0.1,
         outputCostPer1MUsd: 0.4,

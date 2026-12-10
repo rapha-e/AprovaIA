@@ -878,12 +878,12 @@ export function OnboardingWizard({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-stone-900">
-                Conectar Cursinho em 1 Clique (Ex.: Gran Cursos)
+                Conectar seu Cursinho (Gran, Estratégia, Direção, Hotmart e Outros)
               </h2>
               <p className="text-xs text-stone-600">
-                Sem precisar copiar listas de aulas: cole apenas o link da sua
-                sala de aula no cursinho e vinculamos todos os tópicos do edital
-                + busca direta no Gran Questões.
+                Use o Bookmarklet Universal V4 para capturar aulas e durações em
+                qualquer plataforma onde você tenha assinatura, ou cole apenas o
+                link da sua sala de aula para vincular todos os tópicos do edital.
               </p>
             </div>
             <button
@@ -916,7 +916,7 @@ export function OnboardingWizard({
                   type="text"
                   value={providerName}
                   onChange={(e) => setProviderName(e.target.value)}
-                  placeholder="Ex.: Gran Cursos"
+                  placeholder="Ex.: Gran Cursos, Estratégia, Direção, Hotmart..."
                   className="w-full rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs text-stone-900"
                 />
               </div>

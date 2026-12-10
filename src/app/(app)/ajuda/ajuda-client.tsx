@@ -47,15 +47,15 @@ const MODULES: ModuleGuide[] = [
     category: "sistema",
     badge: "Setup Inicial",
     summary:
-      "Configure seu concurso, banca, meta diária (50/30/20), importe o edital em PDF/texto e sincronize 100% das videoaulas e PDFs do Gran Cursos com duração real.",
+      "Configure seu concurso, banca, meta diária (50/30/20), importe o edital em PDF/texto e sincronize aulas e PDFs do Gran Cursos ou de qualquer outro cursinho via Bookmarklet Universal V4.",
     icon: Compass,
     steps: [
       "Crie seu plano definindo Cargo, Banca, Fator de Penalidade (ex.: 1.0 para Cebraspe) e Meta Diária (ex.: 180 min).",
       "Suba o PDF do edital (até 4 MB), cole o texto do conteúdo programático ou ative o Modo Pré-Edital.",
-      "Arraste o Bookmarklet V3 para a barra de favoritos, abra seu curso no Gran Cursos e clique nele para sincronizar nomes, módulos, PDFs e duração exata das aulas.",
+      "Arraste o Bookmarklet Universal V4 para a barra de favoritos, abra seu curso (Gran, Estratégia, Direção, Hotmart, Kiwify, Udemy, YouTube...) e clique nele para capturar nomes, links, PDFs e durações.",
     ],
     proTip:
-      "A sincronização pelo Bookmarklet V3 é 100% determinística: não pede sua senha do cursinho e gasta zero tokens de IA.",
+      "A sincronização pelo Bookmarklet Universal V4 é 100% determinística: no Gran Cursos usa a API nativa (100% das disciplinas) e em outros cursinhos lê a página aberta — sem pedir senha e gastando zero tokens de IA.",
   },
   {
     id: "dashboard",
@@ -236,7 +236,7 @@ const WEEKLY_ROUTINE = [
     route: "/onboarding",
     routeLabel: "/onboarding",
     action:
-      "Criar plano, subir PDF do edital e rodar o Bookmarklet V3 no Gran Cursos.",
+      "Criar plano, subir PDF do edital e rodar o Bookmarklet Universal V4 no seu cursinho.",
   },
   {
     when: "Dia 0 (Estratégia)",
@@ -305,8 +305,8 @@ const FAQS = [
     a: "O sistema usa um Roteador de 3 Tiers (modelo econômico para tarefas rápidas, intermediário para estratégia e avançado para correção discursiva) combinado com arquitetura Cache-First: baterias, dossiês da banca, mapas mentais e resumos em áudio ficam salvos no banco e são reutilizados a custo $0.",
   },
   {
-    q: "O Bookmarklet do Gran Cursos é seguro?",
-    a: "Sim. Ele roda localmente no seu navegador enquanto você já está logado no Gran Cursos, lê apenas a lista de aulas/durações do curso aberto e envia para o seu plano autenticado no AprovaIA. Nenhuma senha ou credencial do cursinho é coletada ou armazenada.",
+    q: "O Bookmarklet Universal V4 funciona em qualquer cursinho e é seguro?",
+    a: "Sim! No Gran Cursos ele usa o modo nativo (lê 100% das disciplinas, durações exatas e PDFs pela API interna da sua sessão). Em qualquer outro cursinho (Estratégia Concursos, Direção, QConcursos, Hotmart, Kiwify, Udemy, YouTube, etc.), ele ativa automaticamente o Modo Universal e captura os links de aulas, títulos e tempos exibidos na página aberta. Roda localmente no seu navegador e nunca coleta nem armazena senhas.",
   },
 ];
 
@@ -374,7 +374,7 @@ export function AjudaClient() {
             {
               step: "PASSO 1",
               title: "Configure & Sincronize",
-              desc: "Suba o edital e conecte o Gran Cursos em /onboarding.",
+              desc: "Suba o edital e conecte seu cursinho (V4) em /onboarding.",
               href: "/onboarding",
             },
             {

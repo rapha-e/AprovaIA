@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { getBrazilDateString } from "@/lib/mentor-engine";
 import { createClient } from "@/lib/supabase/server";
 import { sanitizeHttpUrl } from "@/lib/url-utils";
 import type { BlockCode } from "@/types/database";
@@ -42,7 +43,7 @@ export async function logStudySessionAction(input: {
   if (!user) return { error: "Não autenticado." };
 
   const d = parsed.data;
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getBrazilDateString();
 
   const { error } = await supabase.from("study_sessions").insert({
     user_id: user.id,

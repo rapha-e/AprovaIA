@@ -1,3 +1,4 @@
+import { getBrazilDateString } from "@/lib/mentor-engine";
 import { getAuthAndActivePlan } from "@/lib/supabase/active-plan";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -15,10 +16,14 @@ export default async function HojePage() {
   let topics: SyllabusTopic[] = [];
   let mappings: CourseMapping[] = [];
   let todaySessions: StudySession[] = [];
+  let weekSessions: StudySession[] = [];
   let dueErrors: ErrorNotebookEntry[] = [];
 
   if (supabase && userId && activePlan) {
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = getBrazilDateString();
+    const sevenDaysAgo = getBrazilDateString(
+      new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    );
     const nowIso = new Date().toISOString();
 
     const [topicsRes, mappingsRes, sessionsRes, errorsRes] = await Promise.all([
@@ -39,7 +44,7 @@ export default async function HojePage() {
         .select("*")
         .eq("user_id", userId)
         .eq("plan_id", activePlan.id)
-        .eq("study_date", todayStr)
+        .gte("study_date", sevenDaysAgo)
         .order("created_at", { ascending: false }),
       supabase
         .from("error_notebook")
@@ -55,7 +60,8 @@ export default async function HojePage() {
 
     topics = (topicsRes.data ?? []) as SyllabusTopic[];
     mappings = (mappingsRes.data ?? []) as CourseMapping[];
-    todaySessions = (sessionsRes.data ?? []) as StudySession[];
+    weekSessions = (sessionsRes.data ?? []) as StudySession[];
+    todaySessions = weekSessions.filter((s) => s.study_date === todayStr);
     dueErrors = (errorsRes.data ?? []) as ErrorNotebookEntry[];
   }
 
@@ -65,6 +71,7 @@ export default async function HojePage() {
       topics={topics}
       mappings={mappings}
       todaySessions={todaySessions}
+      weekSessions={weekSessions}
       dueErrors={dueErrors}
     />
   );

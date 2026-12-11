@@ -29,6 +29,7 @@ import { WeeklyCycleEditor } from "@/components/weekly-cycle-editor";
 import {
   buildDailyPlaylist,
   calculateBlockMinutes,
+  evaluateWeeklyScheduleStatus,
   formatDurationShort,
   generateDefaultWeeklyCycle,
   getBrazilWeekdayKey,
@@ -81,12 +82,14 @@ export function TodayClient({
   topics,
   mappings,
   todaySessions,
+  weekSessions = [],
   dueErrors,
 }: {
   activePlan: StudyPlan | null;
   topics: SyllabusTopic[];
   mappings: CourseMapping[];
   todaySessions: StudySession[];
+  weekSessions?: StudySession[];
   dueErrors: ErrorNotebookEntry[];
 }) {
   const router = useRouter();
@@ -148,6 +151,23 @@ export function TodayClient({
     if (saved && Object.keys(saved).length > 0) return saved;
     return generateDefaultWeeklyCycle(topics);
   }, [activePlan?.weekly_cycle, topics]);
+
+  const weeklySchedule = useMemo(
+    () =>
+      evaluateWeeklyScheduleStatus({
+        weeklyCycle,
+        weekSessions: weekSessions.length > 0 ? weekSessions : todaySessions,
+        dailyTargetMinutes: activePlan?.daily_target_minutes ?? 180,
+        planCreatedAt: activePlan?.created_at ?? null,
+      }),
+    [
+      weeklyCycle,
+      weekSessions,
+      todaySessions,
+      activePlan?.daily_target_minutes,
+      activePlan?.created_at,
+    ]
+  );
 
   const currentDayPlan = weeklyCycle[selectedWeekdayKey];
   const scheduledDisciplineForBlock =
@@ -479,6 +499,51 @@ export function TodayClient({
         )}
       </div>
 
+      {/* ALERTA DE CONTEÚDOS ATRASADOS NA SEMANA */}
+      {weeklySchedule.overdueDays.length > 0 && (
+        <section className="rounded-2xl border border-rose-200 bg-rose-50/85 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700" />
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-rose-950">
+                  Você tem {weeklySchedule.overdueDays.length}{" "}
+                  {weeklySchedule.overdueDays.length === 1
+                    ? "dia atrasado"
+                    : "dias atrasados"}{" "}
+                  nesta semana (déficit de{" "}
+                  <span className="font-mono">
+                    {formatDurationShort(weeklySchedule.totalDeficitMinutes * 60)}
+                  </span>
+                  )
+                </p>
+                <p className="text-[11px] leading-relaxed text-rose-900/90">
+                  Clique em qualquer dia atrasado abaixo para carregar a
+                  playlist daquela matéria agora, ou ative o{" "}
+                  <strong>Modo Resgate</strong> para retomar sem sobrecarga.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {weeklySchedule.overdueDays.map((d) => (
+                <button
+                  key={d.key}
+                  type="button"
+                  onClick={() => setSelectedWeekdayKey(d.key)}
+                  className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-semibold transition ${
+                    selectedWeekdayKey === d.key
+                      ? "bg-rose-700 text-white"
+                      : "bg-white text-rose-900 ring-1 ring-rose-300 hover:bg-rose-100"
+                  }`}
+                >
+                  {d.short}: {d.status === "ATRASADO" ? "Atrasado (0m)" : `${d.studiedMinutes}m`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* STRIP DO CICLO SEMANAL ROTATIVO (SEG–DOM) */}
       <section className="space-y-3 rounded-2xl border border-[#E7E3DA] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -505,20 +570,36 @@ export function TodayClient({
         </div>
 
         <div className="grid grid-cols-7 gap-1.5">
-          {WEEKDAY_META.map((day) => {
+          {weeklySchedule.days.map((day) => {
             const isToday = day.key === todayWeekdayKey;
             const isSelected = day.key === selectedWeekdayKey;
-            const dPlan = weeklyCycle[day.key];
+
+            const statusBadge =
+              day.status === "ATRASADO"
+                ? { text: "Atrasado", cls: "text-rose-700" }
+                : day.status === "PARCIAL"
+                  ? { text: `Parcial`, cls: "text-amber-700" }
+                  : day.status === "CONCLUIDO"
+                    ? { text: "Feito", cls: "text-emerald-700" }
+                    : isToday
+                      ? { text: "Hoje", cls: "text-emerald-800" }
+                      : { text: "Agend.", cls: "text-[#8A8377]" };
 
             return (
               <button
                 key={day.key}
                 type="button"
                 onClick={() => setSelectedWeekdayKey(day.key)}
-                className={`rounded-xl border px-2 py-2 text-center transition-all ${
+                className={`rounded-xl border px-1.5 py-2 text-center transition-all ${
                   isSelected
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-200"
-                    : "border-[#E7E3DA] bg-[#FAF9F6] text-[#57524A] hover:bg-[#F1EEE7]"
+                    ? "border-emerald-400 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-300"
+                    : day.status === "ATRASADO"
+                      ? "border-rose-200 bg-rose-50/80 text-rose-950 hover:bg-rose-100/70"
+                      : day.status === "PARCIAL"
+                        ? "border-amber-200 bg-amber-50/70 text-amber-950 hover:bg-amber-100/60"
+                        : day.status === "CONCLUIDO"
+                          ? "border-emerald-200/80 bg-emerald-50/40 text-emerald-950 hover:bg-emerald-50"
+                          : "border-[#E7E3DA] bg-[#FAF9F6] text-[#57524A] hover:bg-[#F1EEE7]"
                 }`}
               >
                 <p className="text-[11px] font-bold">
@@ -526,9 +607,14 @@ export function TodayClient({
                   {isToday ? " ·" : ""}
                 </p>
                 <p className="mt-0.5 truncate text-[9px] text-[#6B655C]">
-                  {dPlan?.is_simulado_day
+                  {day.is_simulado_day
                     ? "Simulado"
-                    : dPlan?.blockA_discipline || "—"}
+                    : day.blockA_discipline || "—"}
+                </p>
+                <p
+                  className={`mt-1 font-mono text-[9px] font-bold uppercase ${statusBadge.cls}`}
+                >
+                  {statusBadge.text}
                 </p>
               </button>
             );

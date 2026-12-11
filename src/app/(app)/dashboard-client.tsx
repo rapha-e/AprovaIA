@@ -24,6 +24,8 @@ import {
   calculateBlockMinutes,
   estimateCourseCompletion,
   evaluateDrillMetrics,
+  evaluateWeeklyScheduleStatus,
+  formatDurationShort,
   generateDefaultWeeklyCycle,
   getBrazilWeekdayKey,
   WEEKDAY_META,
@@ -67,6 +69,17 @@ export function DashboardClient({
   }, [activePlan?.weekly_cycle, topics]);
 
   const todayPlan = weeklyCycle[todayKey];
+
+  const weeklySchedule = useMemo(
+    () =>
+      evaluateWeeklyScheduleStatus({
+        weeklyCycle,
+        weekSessions,
+        dailyTargetMinutes: activePlan?.daily_target_minutes ?? 180,
+        planCreatedAt: activePlan?.created_at ?? null,
+      }),
+    [weeklyCycle, weekSessions, activePlan?.daily_target_minutes, activePlan?.created_at]
+  );
 
   const blocks = useMemo(() => {
     if (!activePlan) return calculateBlockMinutes(180, 50, 30, 20);
@@ -286,6 +299,70 @@ export function DashboardClient({
         </div>
       </section>
 
+      {/* ALERTA DE CRONOGRAMA ATRASADO NA SEMANA */}
+      {weeklySchedule.overdueDays.length > 0 && (
+        <section className="rounded-2xl border border-rose-200 bg-rose-50/80 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white shadow-xs">
+                <AlertTriangle className="h-4 w-4" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-rose-950">
+                  Cronograma atrasado: {weeklySchedule.overdueDays.length}{" "}
+                  {weeklySchedule.overdueDays.length === 1
+                    ? "dia pendente"
+                    : "dias pendentes"}{" "}
+                  nesta semana (déficit de{" "}
+                  <span className="font-mono">
+                    {formatDurationShort(weeklySchedule.totalDeficitMinutes * 60)}
+                  </span>
+                  )
+                </p>
+                <p className="text-xs leading-relaxed text-rose-900/90">
+                  {weeklySchedule.zeroStudyDaysCount > 0
+                    ? `${weeklySchedule.zeroStudyDaysCount} dia(s) ficaram com 0 min estudados. `
+                    : "Alguns dias ficaram abaixo da meta diária. "}
+                  Conteúdos em atraso:{" "}
+                  <strong>
+                    {weeklySchedule.overdueDisciplines.slice(0, 4).join(", ")}
+                    {weeklySchedule.overdueDisciplines.length > 4
+                      ? ` +${weeklySchedule.overdueDisciplines.length - 4}`
+                      : ""}
+                  </strong>
+                  .
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {weeklySchedule.overdueDays.map((d) => (
+                    <span
+                      key={d.key}
+                      className={`rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold ${
+                        d.status === "ATRASADO"
+                          ? "bg-rose-100 text-rose-900 ring-1 ring-rose-300"
+                          : "bg-amber-100 text-amber-900 ring-1 ring-amber-300"
+                      }`}
+                    >
+                      {d.short}:{" "}
+                      {d.status === "ATRASADO"
+                        ? "0m (Atrasado)"
+                        : `${d.studiedMinutes}m / ${d.targetMinutes}m`}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href="/hoje"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-rose-700 px-4 py-2.5 text-xs font-semibold text-white shadow-xs hover:bg-rose-800"
+            >
+              <Flame className="h-3.5 w-3.5" />
+              <span>Recuperar Atraso em Hoje</span>
+            </Link>
+          </div>
+        </section>
+      )}
+
       {/* 4 KPIs EXECUTIVOS DO RADAR DE APROVAÇÃO */}
       <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#E7E3DA] bg-white p-5">
@@ -495,25 +572,66 @@ export function DashboardClient({
               </Link>
             </div>
             <div className="space-y-1.5">
-              {WEEKDAY_META.map((day) => {
+              {weeklySchedule.days.map((day) => {
                 const isToday = day.key === todayKey;
-                const plan = weeklyCycle[day.key];
+                const rowStyle =
+                  day.status === "ATRASADO"
+                    ? "bg-rose-50/90 text-rose-950 ring-1 ring-rose-200"
+                    : day.status === "PARCIAL"
+                      ? "bg-amber-50/80 text-amber-950 ring-1 ring-amber-200"
+                      : isToday
+                        ? "bg-emerald-50 font-semibold text-emerald-950 ring-1 ring-emerald-200"
+                        : day.status === "CONCLUIDO"
+                          ? "bg-emerald-50/40 text-[#1F1D1A] ring-1 ring-emerald-200/70"
+                          : "bg-[#FAF9F6] text-[#57524A]";
+
+                const badge =
+                  day.status === "ATRASADO"
+                    ? { label: "Atrasado", cls: "bg-rose-100 text-rose-800" }
+                    : day.status === "PARCIAL"
+                      ? {
+                          label: `Parcial ${day.studiedMinutes}m`,
+                          cls: "bg-amber-100 text-amber-900",
+                        }
+                      : day.status === "CONCLUIDO"
+                        ? {
+                            label: `Feito ${day.studiedMinutes}m`,
+                            cls: "bg-emerald-100 text-emerald-800",
+                          }
+                        : day.status === "EM_ANDAMENTO"
+                          ? {
+                              label: `Hoje ${day.studiedMinutes}m`,
+                              cls: "bg-emerald-100 text-emerald-800",
+                            }
+                          : day.status === "HOJE_PENDENTE"
+                            ? {
+                                label: "Hoje",
+                                cls: "bg-emerald-100 text-emerald-800",
+                              }
+                            : day.status === "ANTES_DO_PLANO"
+                              ? { label: "—", cls: "bg-stone-100 text-stone-500" }
+                              : {
+                                  label: "Agendado",
+                                  cls: "bg-stone-100 text-stone-500",
+                                };
+
                 return (
                   <div
                     key={day.key}
-                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs ${
-                      isToday
-                        ? "bg-emerald-50 font-semibold text-emerald-950 ring-1 ring-emerald-200"
-                        : "bg-[#FAF9F6] text-[#57524A]"
-                    }`}
+                    className={`flex items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-xs ${rowStyle}`}
                   >
-                    <span className="w-10 shrink-0 font-mono text-[11px]">
+                    <span className="w-9 shrink-0 font-mono text-[11px] font-semibold">
                       {day.short}
                     </span>
                     <span className="min-w-0 flex-1 truncate">
-                      {plan?.is_simulado_day
+                      {day.is_simulado_day
                         ? "Simulado Integrado + Autópsia"
-                        : `${plan?.blockA_discipline ?? "—"} · ${plan?.blockB_discipline ?? "—"}`}
+                        : `${day.blockA_discipline} · ${day.blockB_discipline}`}
+                    </span>
+                    <span
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold ${badge.cls}`}
+                    >
+                      {badge.label}
                     </span>
                   </div>
                 );

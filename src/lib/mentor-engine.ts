@@ -261,11 +261,20 @@ export const WEEKDAY_META: { key: string; short: string; full: string }[] = [
   { key: "0", short: "Dom", full: "Domingo" },
 ];
 
-export function getBrazilWeekdayKey(): string {
+export function getBrazilDateString(date: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+export function getBrazilWeekdayKey(date: Date = new Date()): string {
   const short = new Intl.DateTimeFormat("en-US", {
     weekday: "short",
     timeZone: "America/Sao_Paulo",
-  }).format(new Date());
+  }).format(date);
 
   const map: Record<string, string> = {
     Sun: "0",
@@ -277,6 +286,144 @@ export function getBrazilWeekdayKey(): string {
     Sat: "6",
   };
   return map[short] ?? "1";
+}
+
+export type WeeklyDayStatus =
+  | "CONCLUIDO"
+  | "PARCIAL"
+  | "ATRASADO"
+  | "EM_ANDAMENTO"
+  | "HOJE_PENDENTE"
+  | "FUTURO"
+  | "ANTES_DO_PLANO";
+
+export interface WeeklyDayScheduleStatus {
+  key: string;
+  short: string;
+  full: string;
+  dateStr: string;
+  status: WeeklyDayStatus;
+  studiedMinutes: number;
+  targetMinutes: number;
+  missingMinutes: number;
+  blockA_discipline: string;
+  blockB_discipline: string;
+  is_simulado_day: boolean;
+}
+
+export interface WeeklyOverdueSummary {
+  days: WeeklyDayScheduleStatus[];
+  overdueDays: WeeklyDayScheduleStatus[];
+  zeroStudyDaysCount: number;
+  totalDeficitMinutes: number;
+  overdueDisciplines: string[];
+}
+
+/**
+ * Cruza o ciclo semanal (Seg–Dom) com as sessões reais de estudo (`study_sessions`)
+ * na semana corrente (fuso America/Sao_Paulo) para detectar dias e conteúdos atrasados.
+ */
+export function evaluateWeeklyScheduleStatus(params: {
+  weeklyCycle: WeeklyCycleConfig;
+  weekSessions: { study_date: string; actual_minutes: number }[];
+  dailyTargetMinutes: number;
+  planCreatedAt?: string | null;
+  now?: Date;
+}): WeeklyOverdueSummary {
+  const now = params.now ?? new Date();
+  const todayStr = getBrazilDateString(now);
+  const todayKey = getBrazilWeekdayKey(now);
+
+  // Índice 0 = Seg ... 6 = Dom
+  const todayIndex = WEEKDAY_META.findIndex((d) => d.key === todayKey);
+  const safeTodayIdx = todayIndex >= 0 ? todayIndex : 0;
+
+  // Base em meio-dia UTC do dia atual BRT para somar/subtrair dias sem risco de DST
+  const [y, m, d] = todayStr.split("-").map(Number);
+  const todayNoonUtc = new Date(Date.UTC(y, m - 1, d, 12, 0, 0));
+
+  // Data de criação do plano em BRT (evita acusar atraso em dias anteriores à criação do plano)
+  const planCreatedDateStr = params.planCreatedAt
+    ? getBrazilDateString(new Date(params.planCreatedAt))
+    : null;
+
+  // Mapa de minutos estudados por data (YYYY-MM-DD)
+  const minutesByDate = new Map<string, number>();
+  for (const s of params.weekSessions) {
+    const key = String(s.study_date).slice(0, 10);
+    minutesByDate.set(key, (minutesByDate.get(key) ?? 0) + (s.actual_minutes || 0));
+  }
+
+  const target = Math.max(1, params.dailyTargetMinutes || 180);
+  const days: WeeklyDayScheduleStatus[] = WEEKDAY_META.map((meta, idx) => {
+    const offsetDays = idx - safeTodayIdx;
+    const dayDate = new Date(todayNoonUtc.getTime() + offsetDays * 86400000);
+    const dateStr = dayDate.toISOString().slice(0, 10);
+    const studiedMinutes = minutesByDate.get(dateStr) ?? 0;
+    const planDay = params.weeklyCycle[meta.key];
+    const missingMinutes = Math.max(0, target - studiedMinutes);
+
+    let status: WeeklyDayStatus;
+    if (offsetDays > 0) {
+      status = "FUTURO";
+    } else if (offsetDays === 0) {
+      if (studiedMinutes >= target) status = "CONCLUIDO";
+      else if (studiedMinutes > 0) status = "EM_ANDAMENTO";
+      else status = "HOJE_PENDENTE";
+    } else {
+      // Dia passado na semana corrente
+      if (planCreatedDateStr && dateStr < planCreatedDateStr && studiedMinutes === 0) {
+        status = "ANTES_DO_PLANO";
+      } else if (studiedMinutes >= Math.round(target * 0.8)) {
+        status = "CONCLUIDO";
+      } else if (studiedMinutes > 0) {
+        status = "PARCIAL";
+      } else {
+        status = "ATRASADO";
+      }
+    }
+
+    return {
+      key: meta.key,
+      short: meta.short,
+      full: meta.full,
+      dateStr,
+      status,
+      studiedMinutes,
+      targetMinutes: target,
+      missingMinutes,
+      blockA_discipline: planDay?.blockA_discipline ?? "Núcleo Específico",
+      blockB_discipline: planDay?.blockB_discipline ?? "Base Jurídica",
+      is_simulado_day: Boolean(planDay?.is_simulado_day),
+    };
+  });
+
+  const overdueDays = days.filter(
+    (day) => day.status === "ATRASADO" || day.status === "PARCIAL"
+  );
+  const zeroStudyDaysCount = days.filter((day) => day.status === "ATRASADO").length;
+  const totalDeficitMinutes = overdueDays.reduce(
+    (acc, day) => acc + day.missingMinutes,
+    0
+  );
+
+  const discSet = new Set<string>();
+  for (const day of overdueDays) {
+    if (day.is_simulado_day) {
+      discSet.add("Simulado Integrado");
+    } else {
+      if (day.blockA_discipline) discSet.add(day.blockA_discipline);
+      if (day.blockB_discipline) discSet.add(day.blockB_discipline);
+    }
+  }
+
+  return {
+    days,
+    overdueDays,
+    zeroStudyDaysCount,
+    totalDeficitMinutes,
+    overdueDisciplines: Array.from(discSet),
+  };
 }
 
 export function generateDefaultWeeklyCycle(

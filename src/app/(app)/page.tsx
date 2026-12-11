@@ -1,3 +1,4 @@
+import { getBrazilDateString } from "@/lib/mentor-engine";
 import { getAuthAndActivePlan } from "@/lib/supabase/active-plan";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -22,10 +23,10 @@ export default async function DashboardPage() {
   let hasHackerReport = false;
 
   if (supabase && userId && activePlan) {
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10);
+    const todayStr = getBrazilDateString();
+    const sevenDaysAgo = getBrazilDateString(
+      new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    );
 
     const [tRes, mRes, sWeekRes, dRes, eRes, hRes] = await Promise.all([
       supabase

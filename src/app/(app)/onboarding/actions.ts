@@ -139,6 +139,58 @@ export async function activateStudyPlanAction(
   return {};
 }
 
+export async function deleteStudyPlanAction(
+  planId: string
+): Promise<{ nextActivePlan?: StudyPlan | null; error?: string }> {
+  const supabase = await createClient();
+  if (!supabase) return { error: "Supabase não configurado." };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Não autenticado." };
+
+  const { error: delError } = await supabase
+    .from("study_plans")
+    .delete()
+    .eq("id", planId)
+    .eq("user_id", user.id);
+
+  if (delError) return { error: delError.message };
+
+  // Verifica os planos restantes e garante que 1 fique ativo se houver algum
+  const { data: remaining } = await supabase
+    .from("study_plans")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
+
+  const list = (remaining ?? []) as StudyPlan[];
+  let nextActive: StudyPlan | null = list.find((p) => p.is_active) ?? null;
+
+  if (!nextActive && list.length > 0) {
+    const first = list[0];
+    const { data: activated } = await supabase
+      .from("study_plans")
+      .update({ is_active: true })
+      .eq("id", first.id)
+      .eq("user_id", user.id)
+      .select("*")
+      .single();
+    nextActive = (activated as StudyPlan) ?? first;
+  }
+
+  revalidatePath("/");
+  revalidatePath("/hoje");
+  revalidatePath("/onboarding");
+  revalidatePath("/edital");
+  revalidatePath("/desempenho");
+  revalidatePath("/erros");
+  revalidatePath("/bateria");
+
+  return { nextActivePlan: nextActive };
+}
+
 export async function quickLinkCourseToPlanAction(input: {
   planId: string;
   providerName: string;

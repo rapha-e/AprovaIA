@@ -1,6 +1,32 @@
 import { z } from "zod";
 import type { AITaskType } from "@/types/database";
 
+function normalizeArea(val: unknown): "ESPECIFICO" | "BASICO_JURIDICO" {
+  const s = String(val ?? "")
+    .toUpperCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  if (s.includes("ESPECIF") || s.includes("SPECIFIC")) return "ESPECIFICO";
+  return "BASICO_JURIDICO";
+}
+
+function normalizePriority(val: unknown): "ALTA" | "MEDIA" | "BAIXA" {
+  const s = String(val ?? "").toUpperCase();
+  if (s.includes("ALT") || s.includes("HIGH")) return "ALTA";
+  if (s.includes("BAIX") || s.includes("LOW")) return "BAIXA";
+  return "MEDIA";
+}
+
+function normalizeTextField(val: unknown): string {
+  if (Array.isArray(val)) {
+    return val
+      .map((v) => String(v ?? "").trim())
+      .filter(Boolean)
+      .join(", ");
+  }
+  return String(val ?? "").trim();
+}
+
 export const ParsedSyllabusTopicSchema = z.object({
   area: z.enum(["ESPECIFICO", "BASICO_JURIDICO"]),
   discipline: z.string().min(1),
@@ -10,9 +36,71 @@ export const ParsedSyllabusTopicSchema = z.object({
   is_cross_domain_bridge: z.boolean().default(false),
 });
 
-export const ParseSyllabusOutputSchema = z.object({
-  topics: z.array(ParsedSyllabusTopicSchema).min(1),
-});
+export const ParseSyllabusOutputSchema = z.preprocess(
+  (raw) => {
+    const rawList = Array.isArray(raw)
+      ? raw
+      : raw && typeof raw === "object"
+        ? ((raw as Record<string, unknown>).topics ??
+          (raw as Record<string, unknown>).topicos ??
+          (raw as Record<string, unknown>).items ??
+          [])
+        : [];
+
+    if (!Array.isArray(rawList)) return { topics: [] };
+
+    const normalized = rawList
+      .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === "object"))
+      .map((item) => {
+        const discipline =
+          normalizeTextField(
+            item.discipline ??
+              item.disciplina ??
+              item.materia ??
+              item.subject
+          ) || "Conhecimentos Gerais";
+
+        const topic = normalizeTextField(
+          item.topic ??
+            item.topico ??
+            item.title ??
+            item.titulo ??
+            item.name ??
+            item.nome ??
+            item.assunto ??
+            item.conteudo ??
+            item.subtopic ??
+            item.subtopico
+        );
+
+        const subtopicRaw = normalizeTextField(
+          item.subtopic ??
+            item.subtopico ??
+            item.detalhes ??
+            item.details ??
+            item.subtopics
+        );
+
+        return {
+          area: normalizeArea(item.area ?? item.bloco ?? item.block),
+          discipline,
+          topic,
+          subtopic:
+            subtopicRaw && subtopicRaw !== topic ? subtopicRaw : null,
+          priority: normalizePriority(item.priority ?? item.prioridade),
+          is_cross_domain_bridge: Boolean(
+            item.is_cross_domain_bridge ?? item.bridge ?? false
+          ),
+        };
+      })
+      .filter((t) => t.topic.length > 0);
+
+    return { topics: normalized };
+  },
+  z.object({
+    topics: z.array(ParsedSyllabusTopicSchema).min(1),
+  })
+);
 
 export const MapCourseOutputSchema = z.object({
   mappings: z.array(

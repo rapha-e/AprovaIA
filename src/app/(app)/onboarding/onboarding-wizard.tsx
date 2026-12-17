@@ -15,6 +15,7 @@ import {
   Layers,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { calculateBlockMinutes } from "@/lib/mentor-engine";
 import type { StudyPlan } from "@/types/database";
 import {
   activateStudyPlanAction,
+  deleteStudyPlanAction,
   quickLinkCourseToPlanAction,
   saveStudyPlanAction,
 } from "./actions";
@@ -48,6 +50,7 @@ export function OnboardingWizard({
   const [isPending, startTransition] = useTransition();
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [plans, setPlans] = useState<StudyPlan[]>(allPlans);
   const [activePlan, setActivePlan] = useState<StudyPlan | null>(
     initialActivePlan
   );
@@ -150,10 +153,17 @@ export function OnboardingWizard({
       }
 
       if (res.plan) {
-        setActivePlan(res.plan);
+        const saved = res.plan;
+        setActivePlan(saved);
+        setPlans((prev) => {
+          const exists = prev.some((p) => p.id === saved.id);
+          return exists
+            ? prev.map((p) => (p.id === saved.id ? saved : p))
+            : [saved, ...prev];
+        });
         setPlanFeedback({
           type: "success",
-          text: `Plano "${res.plan.title}" salvo e ativado!`,
+          text: `Plano "${saved.title}" salvo e ativado!`,
         });
         setStep(2);
         router.refresh();
@@ -361,37 +371,85 @@ export function OnboardingWizard({
       </div>
 
       {/* Seletor de planos existentes (multi-concurso) */}
-      {allPlans.length > 0 && (
+      {plans.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white shadow-xs p-3 text-xs">
           <span className="font-medium text-stone-600">Seus planos:</span>
-          {allPlans.map((p) => (
-            <button
+          {plans.map((p) => (
+            <div
               key={p.id}
-              type="button"
-              onClick={() => {
-                startTransition(async () => {
-                  await activateStudyPlanAction(p.id);
-                  setActivePlan(p);
-                  setTitle(p.title);
-                  setBancaName(p.banca_name);
-                  setPenaltyFactor(p.penalty_factor);
-                  setDailyMinutes(p.daily_target_minutes);
-                  setRatioSpecific(p.ratio_specific);
-                  setRatioBasic(p.ratio_basic);
-                  setRatioReview(p.ratio_review);
-                  setRescueMinutes(p.rescue_mode_minutes);
-                  setLockSunday(p.lock_schedule_until_sunday);
-                  router.refresh();
-                });
-              }}
-              className={`rounded-full px-3 py-1 font-medium transition-colors ${
+              className={`inline-flex items-center gap-1 rounded-full pl-3 pr-1.5 py-1 font-medium transition-colors ${
                 activePlan?.id === p.id
                   ? "bg-emerald-100/80 text-emerald-800 ring-1 ring-emerald-300"
-                  : "bg-[#F5F3EE] text-stone-600 hover:text-stone-800"
+                  : "bg-[#F5F3EE] text-stone-600"
               }`}
             >
-              {p.title} ({p.banca_name})
-            </button>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => {
+                  startTransition(async () => {
+                    await activateStudyPlanAction(p.id);
+                    setActivePlan(p);
+                    setTitle(p.title);
+                    setBancaName(p.banca_name);
+                    setPenaltyFactor(p.penalty_factor);
+                    setDailyMinutes(p.daily_target_minutes);
+                    setRatioSpecific(p.ratio_specific);
+                    setRatioBasic(p.ratio_basic);
+                    setRatioReview(p.ratio_review);
+                    setRescueMinutes(p.rescue_mode_minutes);
+                    setLockSunday(p.lock_schedule_until_sunday);
+                    router.refresh();
+                  });
+                }}
+                className="hover:underline"
+              >
+                {p.title} ({p.banca_name})
+              </button>
+              <button
+                type="button"
+                disabled={isPending}
+                title={`Excluir plano "${p.title}"`}
+                onClick={() => {
+                  const ok = window.confirm(
+                    `Tem certeza que deseja excluir o plano "${p.title} (${p.banca_name})"? Isso removerá também os tópicos, aulas vinculadas e registros desse plano.`
+                  );
+                  if (!ok) return;
+                  startTransition(async () => {
+                    const res = await deleteStudyPlanAction(p.id);
+                    if (res.error) {
+                      setPlanFeedback({ type: "error", text: res.error });
+                      return;
+                    }
+                    setPlans((prev) => prev.filter((item) => item.id !== p.id));
+                    const next = res.nextActivePlan ?? null;
+                    setActivePlan(next);
+                    if (next) {
+                      setTitle(next.title);
+                      setBancaName(next.banca_name);
+                      setPenaltyFactor(next.penalty_factor);
+                      setDailyMinutes(next.daily_target_minutes);
+                      setRatioSpecific(next.ratio_specific);
+                      setRatioBasic(next.ratio_basic);
+                      setRatioReview(next.ratio_review);
+                      setRescueMinutes(next.rescue_mode_minutes);
+                      setLockSunday(next.lock_schedule_until_sunday);
+                    } else {
+                      setTitle("");
+                      setBancaName("Cebraspe");
+                    }
+                    setPlanFeedback({
+                      type: "success",
+                      text: `Plano "${p.title}" excluído com sucesso.`,
+                    });
+                    router.refresh();
+                  });
+                }}
+                className="ml-0.5 rounded-full p-1 text-stone-400 transition hover:bg-rose-100 hover:text-rose-700"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </div>
           ))}
         </div>
       )}

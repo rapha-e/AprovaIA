@@ -12,6 +12,7 @@ import {
   GitBranch,
   GraduationCap,
   Plus,
+  Printer,
   Search,
   Sparkles,
   Trash2,
@@ -272,7 +273,15 @@ export function EditalClient({
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="no-print flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-[#F1EEE7]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Imprimir / PDF</span>
+          </button>
           {stats.duplicates > 0 && (
             <button
               type="button"

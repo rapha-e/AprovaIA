@@ -15,11 +15,14 @@ import {
   ExternalLink,
   Eye,
   Plus,
+  Printer,
   RotateCcw,
   Search,
   Sparkles,
   Trash2,
+  Zap,
 } from "lucide-react";
+import { ExpressFlashcardsModal } from "@/components/express-flashcards-modal";
 import {
   buildGranQuestoesUrl,
   GRAN_ERROR_BOOKMARKLET_HREF,
@@ -82,6 +85,7 @@ export function ErrosClient({
 
   // Importador 1-Clique do Gran Questões
   const [showGranImport, setShowGranImport] = useState(false);
+  const [showExpressMode, setShowExpressMode] = useState(false);
   const [granRawInput, setGranRawInput] = useState("");
   const [granFeedback, setGranFeedback] = useState<string | null>(null);
   const [copiedBookmark, setCopiedBookmark] = useState(false);
@@ -263,7 +267,27 @@ export function ErrosClient({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          {filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowExpressMode(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F1D1A] px-3 py-2 text-xs font-semibold text-white hover:bg-stone-800"
+            >
+              <Zap className="h-3.5 w-3.5 text-amber-300" />
+              <span>Revisão Expressa ({filtered.length})</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 hover:bg-[#F1EEE7]"
+          >
+            <Printer className="h-3.5 w-3.5" />
+            <span>Imprimir / PDF</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowGranImport((v) => !v)}
@@ -283,6 +307,21 @@ export function ErrosClient({
           </button>
         </div>
       </div>
+
+      {/* Modal Modo Flashcard Expresso */}
+      {showExpressMode && (
+        <ExpressFlashcardsModal
+          entries={filtered}
+          isPending={isPending}
+          onReview={(errorId, wasCorrect) => {
+            startTransition(async () => {
+              await advanceErrorReviewAction(errorId, wasCorrect);
+              router.refresh();
+            });
+          }}
+          onClose={() => setShowExpressMode(false)}
+        />
+      )}
 
       {/* Painel Importador 1-Clique do Gran Questões */}
       {showGranImport && (

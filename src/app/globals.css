@@ -91,3 +91,30 @@ a {
 ::-webkit-scrollbar-thumb:hover {
   background: #c2bab0;
 }
+
+/* Impressão / Exportação PDF limpa para Edital e Caderno de Erros */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  aside,
+  nav,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .rounded-2xl,
+  .rounded-xl {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

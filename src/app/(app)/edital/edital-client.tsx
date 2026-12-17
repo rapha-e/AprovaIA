@@ -16,6 +16,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { buildGranQuestoesUrl } from "@/lib/gran-questoes";
 import type {
   CourseMapping,
   MaterialType,
@@ -574,6 +575,20 @@ export function EditalClient({
                             <option value="REVISANDO">Revisando</option>
                             <option value="VALIDADO">Validado</option>
                           </select>
+
+                          <a
+                            href={buildGranQuestoesUrl(
+                              "questoes",
+                              `${item.discipline} ${item.topic}`
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Resolver questões reais deste tópico no Gran Questões"
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 px-2 py-1.5 text-[11px] font-semibold text-sky-900 hover:bg-sky-100"
+                          >
+                            <span>Gran Q</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
 
                           <button
                             type="button"

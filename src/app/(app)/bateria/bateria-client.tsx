@@ -10,12 +10,14 @@ import {
   ClipboardList,
   Copy,
   Database,
+  ExternalLink,
   GitBranch,
   RefreshCw,
   Sparkles,
   Target,
   XCircle,
 } from "lucide-react";
+import { buildGranQuestoesUrl } from "@/lib/gran-questoes";
 import type { DrillMetrics } from "@/lib/mentor-engine";
 import type {
   DrillSourceType,
@@ -295,6 +297,52 @@ export function BateriaClient({
             banca, atualize o termômetro e alimente o Caderno de Erros
             automaticamente.
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="font-semibold text-stone-500">
+              Banco Real (Gran Questões · 0 tokens):
+            </span>
+            <a
+              href={buildGranQuestoesUrl(
+                "questoes",
+                selectedTopic
+                  ? `${selectedTopic.discipline} ${selectedTopic.topic}`
+                  : activePlan.banca_name
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 px-2.5 py-1 font-semibold text-sky-900 hover:bg-sky-100"
+            >
+              <span>Questões do Tópico</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            <a
+              href={buildGranQuestoesUrl("simulados")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 font-semibold text-indigo-900 hover:bg-indigo-100"
+            >
+              <span>Simulados</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            <a
+              href={buildGranQuestoesUrl("raio-x")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 font-semibold text-emerald-900 hover:bg-emerald-100"
+            >
+              <span>Raio-X</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            <a
+              href={buildGranQuestoesUrl("discursivas")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/70 px-2.5 py-1 font-semibold text-amber-900 hover:bg-amber-100"
+            >
+              <span>Discursivas</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
         </div>
 
         <div className="flex gap-2">

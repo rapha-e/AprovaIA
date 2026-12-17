@@ -1,13 +1,18 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   Archive,
+  Bookmark,
+  Check,
   CheckCircle2,
+  ClipboardPaste,
   Clock,
+  Copy,
+  ExternalLink,
   Eye,
   Plus,
   RotateCcw,
@@ -15,6 +20,11 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import {
+  buildGranQuestoesUrl,
+  GRAN_ERROR_BOOKMARKLET_HREF,
+  parseGranCapturedError,
+} from "@/lib/gran-questoes";
 import type {
   ErrorNotebookEntry,
   ErrorOutcomeType,
@@ -69,6 +79,59 @@ export function ErrosClient({
   const [poisonAssertion, setPoisonAssertion] = useState("");
   const [goldenRule, setGoldenRule] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Importador 1-Clique do Gran Questões
+  const [showGranImport, setShowGranImport] = useState(false);
+  const [granRawInput, setGranRawInput] = useState("");
+  const [granFeedback, setGranFeedback] = useState<string | null>(null);
+  const [copiedBookmark, setCopiedBookmark] = useState(false);
+  const granBookmarkRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (showGranImport && granBookmarkRef.current) {
+      granBookmarkRef.current.setAttribute("href", GRAN_ERROR_BOOKMARKLET_HREF);
+    }
+  }, [showGranImport]);
+
+  function handleApplyGranCapture(raw: string) {
+    setGranFeedback(null);
+    const { data, error } = parseGranCapturedError(raw);
+    if (error || !data) {
+      setGranFeedback(error ?? "Não foi possível ler o erro capturado.");
+      return;
+    }
+
+    if (data.discipline) {
+      setDiscipline(data.discipline);
+      const normDisc = data.discipline.toLowerCase();
+      const matchedTopic = topics.find(
+        (t) =>
+          t.discipline.toLowerCase().includes(normDisc) ||
+          normDisc.includes(t.discipline.toLowerCase())
+      );
+      if (matchedTopic) setTopicId(matchedTopic.id);
+    }
+    setPoisonAssertion(data.poisonAssertion);
+    if (data.goldenRule) setGoldenRule(data.goldenRule);
+    setGranRawInput("");
+    setShowGranImport(false);
+    setShowAdd(true);
+  }
+
+  async function handlePasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setGranFeedback("Sua área de transferência está vazia.");
+        return;
+      }
+      handleApplyGranCapture(text);
+    } catch {
+      setGranFeedback(
+        "Cole manualmente (Ctrl+V) na caixa abaixo e clique em Preencher Formulário."
+      );
+    }
+  }
 
   const nowMs = Date.now();
 
@@ -200,15 +263,131 @@ export function ErrosClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Registrar Erro / Dúvida</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowGranImport((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50/90 px-3 py-2 text-xs font-semibold text-sky-900 hover:bg-sky-100"
+          >
+            <Bookmark className="h-3.5 w-3.5" />
+            <span>Importar do Gran Questões</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowAdd((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Registrar Erro / Dúvida</span>
+          </button>
+        </div>
       </div>
+
+      {/* Painel Importador 1-Clique do Gran Questões */}
+      {showGranImport && (
+        <section className="space-y-3 rounded-2xl border border-sky-200 bg-sky-50/60 p-5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-sky-950">
+                Captura de Erro do Gran Questões (1 Clique · 0 Tokens)
+              </h2>
+              <p className="mt-0.5 text-sky-900/80">
+                Errou uma questão no Gran Questões? Clique no favorito lá para
+                copiar enunciado, código e banca — e cole aqui para entrar no
+                ciclo 24h/7d/30d.
+              </p>
+            </div>
+            <a
+              href={buildGranQuestoesUrl("questoes", activePlan.banca_name)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 font-semibold text-sky-900 ring-1 ring-sky-200 hover:bg-sky-100"
+            >
+              <span>Abrir Gran Questões</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sky-200/80 bg-white p-3">
+            <a
+              ref={granBookmarkRef}
+              onClick={(e) => {
+                e.preventDefault();
+                navigator.clipboard.writeText(GRAN_ERROR_BOOKMARKLET_HREF);
+                setCopiedBookmark(true);
+                setTimeout(() => setCopiedBookmark(false), 2500);
+              }}
+              className="inline-flex cursor-grab items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 font-semibold text-white hover:bg-sky-800 active:cursor-grabbing"
+            >
+              <Bookmark className="h-3.5 w-3.5" />
+              <span>Capturar Erro Gran → AprovaIA</span>
+            </a>
+
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(GRAN_ERROR_BOOKMARKLET_HREF);
+                setCopiedBookmark(true);
+                setTimeout(() => setCopiedBookmark(false), 2500);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-[#FAF9F6] px-2.5 py-1.5 font-medium text-stone-700 hover:bg-[#F1EEE7]"
+            >
+              {copiedBookmark ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>Código copiado!</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>Copiar código</span>
+                </>
+              )}
+            </button>
+
+            <span className="text-[11px] text-stone-500">
+              Arraste o botão azul para a barra de favoritos. Dica: selecione o
+              enunciado da questão se quiser capturar um trecho exato.
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="font-semibold text-sky-950">
+                Cole aqui (Ctrl+V) o que o favorito copiou:
+              </label>
+              <button
+                type="button"
+                onClick={handlePasteFromClipboard}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800"
+              >
+                <ClipboardPaste className="h-3.5 w-3.5" />
+                <span>Colar Erro Capturado Agora</span>
+              </button>
+            </div>
+            <textarea
+              rows={2}
+              value={granRawInput}
+              onChange={(e) => setGranRawInput(e.target.value)}
+              placeholder='{"source":"gran_questoes","questionCode":"Q4309899","discipline":"...","statement":"..."}'
+              className="w-full rounded-lg border border-sky-200 bg-white p-2.5 font-mono text-[11px] text-stone-900"
+            />
+            {granRawInput.trim() && (
+              <button
+                type="button"
+                onClick={() => handleApplyGranCapture(granRawInput)}
+                className="rounded-lg bg-sky-800 px-3 py-1.5 font-semibold text-white hover:bg-sky-900"
+              >
+                Preencher Formulário de Erro →
+              </button>
+            )}
+            {granFeedback && (
+              <p className="text-rose-700 font-medium">{granFeedback}</p>
+            )}
+          </div>
+        </section>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">

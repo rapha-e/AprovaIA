@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { StudyTimerWidget } from "@/components/study-timer-widget";
 import { WeeklyCycleEditor } from "@/components/weekly-cycle-editor";
+import { buildGranQuestoesUrl } from "@/lib/gran-questoes";
 import {
   buildDailyPlaylist,
   calculateBlockMinutes,
@@ -560,13 +561,29 @@ export function TodayClient({
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowCycleEditor((v) => !v)}
-            className="text-[11px] font-semibold text-emerald-800 hover:underline"
-          >
-            {showCycleEditor ? "Fechar Editor" : "Configurar Ciclo Seg–Dom"}
-          </button>
+          <div className="flex items-center gap-3">
+            <a
+              href={buildGranQuestoesUrl(
+                "questoes",
+                currentDayPlan?.is_simulado_day
+                  ? undefined
+                  : `${currentDayPlan?.blockA_discipline ?? ""} ${activePlan.banca_name}`
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50/80 px-2.5 py-1 text-[11px] font-semibold text-sky-900 hover:bg-sky-100"
+            >
+              <span>Gran Questões</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+            <button
+              type="button"
+              onClick={() => setShowCycleEditor((v) => !v)}
+              className="text-[11px] font-semibold text-emerald-800 hover:underline"
+            >
+              {showCycleEditor ? "Fechar Editor" : "Configurar Ciclo Seg–Dom"}
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-7 gap-1.5">
@@ -627,7 +644,16 @@ export function TodayClient({
               <strong>Dia de Simulado Integrado:</strong> faça 60–80 questões
               cronometradas e rode a autópsia semanal.
             </span>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={buildGranQuestoesUrl("simulados")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-white px-3 py-1 text-[11px] font-semibold text-indigo-800 hover:bg-indigo-100/60"
+              >
+                <span>Simulados Gran</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
               <Link
                 href="/bateria"
                 className="rounded-lg bg-indigo-700 px-3 py-1 text-[11px] font-semibold text-white hover:bg-indigo-800"

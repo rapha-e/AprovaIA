@@ -114,6 +114,9 @@ export function OnboardingWizard({
   const [courseLoading, setCourseLoading] = useState(false);
 
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showManualSyllabusJson, setShowManualSyllabusJson] = useState(
+    aiMode === "manual_google_ai_pro"
+  );
 
   const blocks = calculateBlockMinutes(
     dailyMinutes,
@@ -879,29 +882,25 @@ export function OnboardingWizard({
             </div>
           )}
 
-          {/* Importação JSON */}
-          <div className="space-y-2 border-t border-stone-200 pt-4">
-            <label className="text-xs font-semibold text-stone-800">
-              2. Cole aqui o JSON retornado pelo Google AI Pro para importar no
-              Supabase
-            </label>
-            <textarea
-              rows={6}
-              value={syllabusJson}
-              onChange={(e) => setSyllabusJson(e.target.value)}
-              placeholder='{"topics": [{"area": "ESPECIFICO", "discipline": "...", "topic": "...", "priority": "ALTA", "is_cross_domain_bridge": true}]}'
-              className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 font-mono text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
-            />
+          {/* Importação JSON Manual (visível por padrão apenas no modo manual_google_ai_pro) */}
+          <div className="space-y-3 border-t border-stone-200 pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <button
-                type="button"
-                disabled={syllabusLoading || !syllabusJson.trim() || !activePlan}
-                onClick={() => handleProcessSyllabus(true)}
-                className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
-              >
-                <Layers className="h-4 w-4" />
-                <span>Validar Zod e Importar Tópicos</span>
-              </button>
+              {aiMode === "gemini_api" ? (
+                <button
+                  type="button"
+                  onClick={() => setShowManualSyllabusJson((v) => !v)}
+                  className="text-xs font-medium text-stone-500 underline-offset-2 hover:text-stone-800 hover:underline"
+                >
+                  {showManualSyllabusJson
+                    ? "Ocultar importação manual por JSON"
+                    : "Modo avançado: colar JSON manual"}
+                </button>
+              ) : (
+                <span className="text-xs font-semibold text-stone-800">
+                  2. Cole aqui o JSON retornado pelo Google AI Pro para importar
+                  no Supabase
+                </span>
+              )}
 
               <button
                 type="button"
@@ -912,6 +911,27 @@ export function OnboardingWizard({
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
+
+            {showManualSyllabusJson && (
+              <div className="space-y-2">
+                <textarea
+                  rows={5}
+                  value={syllabusJson}
+                  onChange={(e) => setSyllabusJson(e.target.value)}
+                  placeholder='{"topics": [{"area": "ESPECIFICO", "discipline": "...", "topic": "...", "priority": "ALTA", "is_cross_domain_bridge": true}]}'
+                  className="w-full rounded-xl border border-stone-200 bg-[#FAF9F6] p-3 font-mono text-xs text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={syllabusLoading || !syllabusJson.trim() || !activePlan}
+                  onClick={() => handleProcessSyllabus(true)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-stone-900 px-4 py-2 text-xs font-semibold text-white hover:bg-stone-800 disabled:opacity-50"
+                >
+                  <Layers className="h-4 w-4" />
+                  <span>Validar e Importar Tópicos (JSON)</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {syllabusStatus && (

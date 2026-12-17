@@ -72,10 +72,30 @@ export function StudyTimerWidget({
         `aprovaia_timer_${blockCode}`,
         JSON.stringify({ accumulatedSeconds, startedAtMs })
       );
+      if (startedAtMs !== null) {
+        localStorage.setItem(
+          "aprovaia_active_timer",
+          JSON.stringify({
+            blockCode,
+            accumulatedSeconds,
+            startedAtMs,
+            plannedMinutes,
+          })
+        );
+      } else {
+        const curRaw = localStorage.getItem("aprovaia_active_timer");
+        if (curRaw) {
+          const cur = JSON.parse(curRaw) as { blockCode?: string };
+          if (cur.blockCode === blockCode) {
+            localStorage.removeItem("aprovaia_active_timer");
+          }
+        }
+      }
+      window.dispatchEvent(new Event("aprovaia:timer-change"));
     } catch {
       // ignora erro de storage
     }
-  }, [blockCode, accumulatedSeconds, startedAtMs]);
+  }, [blockCode, accumulatedSeconds, startedAtMs, plannedMinutes]);
 
   // Tick isolado neste componente — zero re-render na tela Hoje inteira!
   useEffect(() => {

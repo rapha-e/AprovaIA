@@ -18,6 +18,7 @@ import {
   ShieldCheck,
   Target,
 } from "lucide-react";
+import { GlobalTimerPill } from "@/components/global-timer-pill";
 import { createClient } from "@/lib/supabase/client";
 
 interface NavItem {
@@ -171,6 +172,9 @@ export function AppShell({
           </div>
         </Link>
 
+        {/* Indicador global do cronômetro rodando */}
+        <GlobalTimerPill />
+
         {/* Navegação Agrupada */}
         <nav className="flex-1 space-y-6 overflow-y-auto pr-1">
           {SECTIONS.map((sec) => {
@@ -263,6 +267,7 @@ export function AppShell({
             </span>
           </Link>
           <div className="flex items-center gap-1.5">
+            <GlobalTimerPill compact />
             <Link
               href="/desempenho"
               className="rounded-lg bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#57524A] ring-1 ring-[#E7E3DA]"

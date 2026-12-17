@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildConsistencyHeatmap90d,
   buildDailyPlaylist,
   calculateBlockMinutes,
   evaluateDrillMetrics,
+  evaluateExamCountdown,
   evaluateWeeklyScheduleStatus,
 } from "../src/lib/mentor-engine.ts";
 import { ParseSyllabusOutputSchema } from "../src/lib/ai-schemas.ts";
@@ -191,4 +193,35 @@ test("Gran Questões URL builder e parser de erro funcionam corretamente", () =>
   assert.ok(ok.data);
   assert.equal(ok.data.discipline, "Redes de Computadores");
   assert.ok(ok.data.poisonAssertion.includes("[Q4309899 · Cebraspe · 2026]"));
+});
+
+test("evaluateExamCountdown calcula D-dias e detecta atraso de ritmo", () => {
+  const now = new Date("2026-12-10T15:00:00Z"); // 2026-12-10 BRT
+  const res = evaluateExamCountdown({
+    examDate: "2026-12-20",
+    remainingCourseHours: 40,
+    dailyContentMinutes: 120, // 2h/dia atual, mas precisa 4h/dia
+    now,
+  });
+  assert.ok(res);
+  assert.equal(res.daysRemaining, 10);
+  assert.equal(res.requiredDailyContentHours, 4);
+  assert.equal(res.isBehindPace, true);
+});
+
+test("buildConsistencyHeatmap90d calcula 90 dias, streak atual e recorde", () => {
+  const now = new Date("2026-12-10T15:00:00Z");
+  const hm = buildConsistencyHeatmap90d({
+    sessions: [
+      { study_date: "2026-12-08", actual_minutes: 180 },
+      { study_date: "2026-12-09", actual_minutes: 150 },
+      { study_date: "2026-12-10", actual_minutes: 90 },
+    ],
+    dailyTargetMinutes: 180,
+    now,
+  });
+  assert.equal(hm.days.length, 90);
+  assert.equal(hm.activeDaysCount, 3);
+  assert.equal(hm.currentStreak, 3);
+  assert.equal(hm.longestStreak, 3);
 });

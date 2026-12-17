@@ -81,6 +81,9 @@ export function OnboardingWizard({
   const [lockSunday, setLockSunday] = useState(
     initialActivePlan?.lock_schedule_until_sunday ?? true
   );
+  const [examDate, setExamDate] = useState(
+    initialActivePlan?.exam_date?.slice(0, 10) ?? ""
+  );
   const [planFeedback, setPlanFeedback] = useState<{
     type: "error" | "success";
     text: string;
@@ -148,6 +151,7 @@ export function OnboardingWizard({
         ratio_review: ratioReview,
         rescue_mode_minutes: rescueMinutes,
         lock_schedule_until_sunday: lockSunday,
+        exam_date: examDate || null,
       });
 
       if (res.error) {
@@ -402,6 +406,7 @@ export function OnboardingWizard({
                     setRatioReview(p.ratio_review);
                     setRescueMinutes(p.rescue_mode_minutes);
                     setLockSunday(p.lock_schedule_until_sunday);
+                    setExamDate(p.exam_date?.slice(0, 10) ?? "");
                     router.refresh();
                   });
                 }}
@@ -437,9 +442,11 @@ export function OnboardingWizard({
                       setRatioReview(next.ratio_review);
                       setRescueMinutes(next.rescue_mode_minutes);
                       setLockSunday(next.lock_schedule_until_sunday);
+                      setExamDate(next.exam_date?.slice(0, 10) ?? "");
                     } else {
                       setTitle("");
                       setBancaName("Cebraspe");
+                      setExamDate("");
                     }
                     setPlanFeedback({
                       type: "success",
@@ -554,6 +561,18 @@ export function OnboardingWizard({
               <p className="text-[11px] text-stone-500">
                 `1.00` = 1 errada anula 1 certa. `0.00` = sem desconto negativo.
               </p>
+
+              <div className="space-y-1.5 pt-2">
+                <label className="text-xs font-medium text-stone-700">
+                  Data da Prova (opcional — ativa contagem regressiva)
+                </label>
+                <input
+                  type="date"
+                  value={examDate}
+                  onChange={(e) => setExamDate(e.target.value)}
+                  className="w-full rounded-lg border border-stone-200 bg-[#FAF9F6] px-3 py-2 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
             </div>
           </div>
 

@@ -17,6 +17,12 @@ const PlanInputSchema = z
     ratio_review: z.coerce.number().int().min(10).max(60),
     rescue_mode_minutes: z.coerce.number().int().min(20).max(180),
     lock_schedule_until_sunday: z.boolean(),
+    exam_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .nullable()
+      .optional()
+      .or(z.literal("")),
   })
   .refine(
     (d) => d.ratio_specific + d.ratio_basic + d.ratio_review === 100,
@@ -52,25 +58,40 @@ export async function saveStudyPlanAction(
     .update({ is_active: false })
     .eq("user_id", user.id);
 
+  const payloadBase = {
+    title: data.title.trim(),
+    banca_name: data.banca_name.trim(),
+    penalty_factor: data.penalty_factor,
+    daily_target_minutes: data.daily_target_minutes,
+    ratio_specific: data.ratio_specific,
+    ratio_basic: data.ratio_basic,
+    ratio_review: data.ratio_review,
+    rescue_mode_minutes: data.rescue_mode_minutes,
+    lock_schedule_until_sunday: data.lock_schedule_until_sunday,
+    is_active: true,
+  };
+  const cleanExamDate = data.exam_date ? data.exam_date : null;
+
   if (data.id) {
-    const { data: updated, error } = await supabase
+    let { data: updated, error } = await supabase
       .from("study_plans")
-      .update({
-        title: data.title.trim(),
-        banca_name: data.banca_name.trim(),
-        penalty_factor: data.penalty_factor,
-        daily_target_minutes: data.daily_target_minutes,
-        ratio_specific: data.ratio_specific,
-        ratio_basic: data.ratio_basic,
-        ratio_review: data.ratio_review,
-        rescue_mode_minutes: data.rescue_mode_minutes,
-        lock_schedule_until_sunday: data.lock_schedule_until_sunday,
-        is_active: true,
-      })
+      .update({ ...payloadBase, exam_date: cleanExamDate })
       .eq("id", data.id)
       .eq("user_id", user.id)
       .select("*")
       .single();
+
+    if (error && error.message.includes("exam_date")) {
+      const retry = await supabase
+        .from("study_plans")
+        .update(payloadBase)
+        .eq("id", data.id)
+        .eq("user_id", user.id)
+        .select("*")
+        .single();
+      updated = retry.data;
+      error = retry.error;
+    }
 
     if (error) return { error: error.message };
 
@@ -81,23 +102,21 @@ export async function saveStudyPlanAction(
     return { plan: updated as StudyPlan };
   }
 
-  const { data: created, error } = await supabase
+  let { data: created, error } = await supabase
     .from("study_plans")
-    .insert({
-      user_id: user.id,
-      title: data.title.trim(),
-      banca_name: data.banca_name.trim(),
-      penalty_factor: data.penalty_factor,
-      daily_target_minutes: data.daily_target_minutes,
-      ratio_specific: data.ratio_specific,
-      ratio_basic: data.ratio_basic,
-      ratio_review: data.ratio_review,
-      rescue_mode_minutes: data.rescue_mode_minutes,
-      lock_schedule_until_sunday: data.lock_schedule_until_sunday,
-      is_active: true,
-    })
+    .insert({ user_id: user.id, ...payloadBase, exam_date: cleanExamDate })
     .select("*")
     .single();
+
+  if (error && error.message.includes("exam_date")) {
+    const retry = await supabase
+      .from("study_plans")
+      .insert({ user_id: user.id, ...payloadBase })
+      .select("*")
+      .single();
+    created = retry.data;
+    error = retry.error;
+  }
 
   if (error) return { error: error.message };
 

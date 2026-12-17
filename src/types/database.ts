@@ -60,6 +60,7 @@ export interface StudyPlan {
   rescue_mode_minutes: number;
   lock_schedule_until_sunday: boolean;
   weekly_cycle?: WeeklyCycleConfig | null;
+  exam_date?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

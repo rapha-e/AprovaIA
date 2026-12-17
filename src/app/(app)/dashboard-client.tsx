@@ -24,6 +24,7 @@ import {
   calculateBlockMinutes,
   estimateCourseCompletion,
   evaluateDrillMetrics,
+  evaluateExamCountdown,
   evaluateWeeklyScheduleStatus,
   formatDurationShort,
   generateDefaultWeeklyCycle,
@@ -180,6 +181,19 @@ export function DashboardClient({
     });
   }, [mappings, activePlan]);
 
+  const examCountdown = useMemo(() => {
+    const contentMinPerDay = Math.round(
+      ((activePlan?.daily_target_minutes ?? 180) *
+        ((activePlan?.ratio_specific ?? 50) + (activePlan?.ratio_basic ?? 30))) /
+        100
+    );
+    return evaluateExamCountdown({
+      examDate: activePlan?.exam_date,
+      remainingCourseHours: courseForecast.remainingHours,
+      dailyContentMinutes: contentMinPerDay,
+    });
+  }, [activePlan, courseForecast.remainingHours]);
+
   if (!activePlan) {
     return (
       <div className="mx-auto max-w-2xl rounded-3xl border border-[#E7E3DA] bg-white p-10 text-center shadow-xs">
@@ -231,6 +245,19 @@ export function DashboardClient({
               <span className="rounded-full bg-[#F1EEE7] px-2.5 py-1 text-xs font-medium text-[#57524A]">
                 {activePlan.banca_name}
               </span>
+              {examCountdown && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-xs font-semibold ring-1 ${
+                    examCountdown.isBehindPace
+                      ? "bg-amber-50 text-amber-900 ring-amber-200"
+                      : "bg-indigo-50 text-indigo-900 ring-indigo-200"
+                  }`}
+                >
+                  {examCountdown.isPast
+                    ? `Prova: ${examCountdown.examDateLabel}`
+                    : `D-${examCountdown.daysRemaining} · Prova ${examCountdown.examDateLabel}`}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-[#1F1D1A] md:text-3xl">
@@ -248,6 +275,17 @@ export function DashboardClient({
                   {todayPlan.blockB_discipline}
                 </strong>{" "}
                 ({blocks.blockB}m) + Revisão 24h/7d/30d ({blocks.blockC}m).
+              </p>
+            )}
+            {examCountdown?.paceMessage && (
+              <p
+                className={`text-xs font-medium ${
+                  examCountdown.isBehindPace
+                    ? "text-amber-800"
+                    : "text-emerald-800"
+                }`}
+              >
+                {examCountdown.paceMessage}
               </p>
             )}
           </div>

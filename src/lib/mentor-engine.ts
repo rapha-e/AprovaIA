@@ -469,3 +469,144 @@ export function generateDefaultWeeklyCycle(
 
   return cycle;
 }
+
+export interface ExamCountdownResult {
+  examDateLabel: string;
+  daysRemaining: number;
+  isPast: boolean;
+  requiredDailyContentHours: number | null;
+  isBehindPace: boolean;
+  paceMessage: string | null;
+}
+
+export function evaluateExamCountdown(params: {
+  examDate?: string | null;
+  remainingCourseHours: number;
+  dailyContentMinutes: number;
+  now?: Date;
+}): ExamCountdownResult | null {
+  if (!params.examDate) return null;
+  const clean = String(params.examDate).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return null;
+
+  const now = params.now ?? new Date();
+  const todayStr = getBrazilDateString(now);
+  const [ty, tm, td] = todayStr.split("-").map(Number);
+  const [ey, em, ed] = clean.split("-").map(Number);
+
+  const todayUtc = Date.UTC(ty, tm - 1, td);
+  const examUtc = Date.UTC(ey, em - 1, ed);
+  const daysRemaining = Math.round((examUtc - todayUtc) / 86400000);
+  const examDateLabel = `${String(ed).padStart(2, "0")}/${String(em).padStart(2, "0")}/${ey}`;
+
+  if (daysRemaining < 0) {
+    return {
+      examDateLabel,
+      daysRemaining,
+      isPast: true,
+      requiredDailyContentHours: null,
+      isBehindPace: false,
+      paceMessage: `Prova realizada em ${examDateLabel}.`,
+    };
+  }
+
+  const effectiveDays = Math.max(1, daysRemaining);
+  const currentDailyHours = Math.max(0.5, params.dailyContentMinutes / 60);
+
+  if (params.remainingCourseHours <= 0) {
+    return {
+      examDateLabel,
+      daysRemaining,
+      isPast: false,
+      requiredDailyContentHours: 0,
+      isBehindPace: false,
+      paceMessage: `Faltam ${daysRemaining} dias · Foco total em questões e revisões.`,
+    };
+  }
+
+  const requiredDailyContentHours = Number(
+    (params.remainingCourseHours / effectiveDays).toFixed(1)
+  );
+  const isBehindPace = requiredDailyContentHours > currentDailyHours + 0.1;
+  const paceMessage = isBehindPace
+    ? `Atenção ao ritmo: para concluir ${params.remainingCourseHours}h antes da prova (${daysRemaining}d), precisa de ~${requiredDailyContentHours}h/dia de conteúdo (atual: ${currentDailyHours.toFixed(1)}h/dia) ou ativar Pareto 80/20.`
+    : `Ritmo saudável: você conclui o curso com folga antes de ${examDateLabel}.`;
+
+  return {
+    examDateLabel,
+    daysRemaining,
+    isPast: false,
+    requiredDailyContentHours,
+    isBehindPace,
+    paceMessage,
+  };
+}
+
+export interface ConsistencyHeatmapDay {
+  dateStr: string;
+  minutes: number;
+  level: 0 | 1 | 2 | 3;
+}
+
+export interface ConsistencyHeatmapResult {
+  days: ConsistencyHeatmapDay[];
+  activeDaysCount: number;
+  currentStreak: number;
+  longestStreak: number;
+}
+
+export function buildConsistencyHeatmap90d(params: {
+  sessions: { study_date: string; actual_minutes: number }[];
+  dailyTargetMinutes: number;
+  now?: Date;
+}): ConsistencyHeatmapResult {
+  const now = params.now ?? new Date();
+  const todayStr = getBrazilDateString(now);
+  const [ty, tm, td] = todayStr.split("-").map(Number);
+  const todayNoonUtc = new Date(Date.UTC(ty, tm - 1, td, 12, 0, 0));
+
+  const map = new Map<string, number>();
+  for (const s of params.sessions) {
+    const key = String(s.study_date).slice(0, 10);
+    map.set(key, (map.get(key) ?? 0) + (s.actual_minutes || 0));
+  }
+
+  const target = Math.max(30, params.dailyTargetMinutes || 180);
+  const days: ConsistencyHeatmapDay[] = [];
+
+  for (let i = 89; i >= 0; i--) {
+    const d = new Date(todayNoonUtc.getTime() - i * 86400000);
+    const dateStr = d.toISOString().slice(0, 10);
+    const minutes = map.get(dateStr) ?? 0;
+    let level: 0 | 1 | 2 | 3 = 0;
+    if (minutes >= Math.round(target * 0.8)) level = 3;
+    else if (minutes >= Math.round(target * 0.4)) level = 2;
+    else if (minutes > 0) level = 1;
+    days.push({ dateStr, minutes, level });
+  }
+
+  let activeDaysCount = 0;
+  let longestStreak = 0;
+  let running = 0;
+
+  for (const day of days) {
+    if (day.minutes > 0) {
+      activeDaysCount += 1;
+      running += 1;
+      if (running > longestStreak) longestStreak = running;
+    } else {
+      running = 0;
+    }
+  }
+
+  // Sequência atual (considera hoje ou até ontem se hoje ainda não terminou)
+  let currentStreak = 0;
+  let idx = days.length - 1;
+  if (idx >= 0 && days[idx].minutes === 0) idx -= 1;
+  while (idx >= 0 && days[idx].minutes > 0) {
+    currentStreak += 1;
+    idx -= 1;
+  }
+
+  return { days, activeDaysCount, currentStreak, longestStreak };
+}

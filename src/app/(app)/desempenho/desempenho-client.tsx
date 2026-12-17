@@ -1,21 +1,28 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
+  CalendarDays,
+  CheckCircle2,
   Clock,
   Cpu,
   Database,
+  Flame,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   TrendingUp,
 } from "lucide-react";
+import { saveWeeklyCycleAction } from "@/app/(app)/onboarding/actions";
 import {
+  buildConsistencyHeatmap90d,
   estimateCourseCompletion,
   evaluateDrillMetrics,
+  generateDefaultWeeklyCycle,
 } from "@/lib/mentor-engine";
 import type {
   AiUsageLog,
@@ -41,6 +48,7 @@ export function DesempenhoClient({
   topics,
   drills,
   sessions7d,
+  sessions90d = [],
   errors,
   aiLogs,
   courseLessons,
@@ -49,15 +57,56 @@ export function DesempenhoClient({
   topics: SyllabusTopic[];
   drills: QuestionDrill[];
   sessions7d: StudySession[];
+  sessions90d?: StudySession[];
   errors: ErrorNotebookEntry[];
   aiLogs: AiUsageLog[];
   courseLessons: CourseMapping[];
 }) {
+  const router = useRouter();
+  const [isApplyingCycle, startApplyingCycle] = useTransition();
   const [rebalanceLoading, setRebalanceLoading] = useState(false);
   const [rebalanceData, setRebalanceData] = useState<RebalanceResponse | null>(
     null
   );
   const [rebalanceError, setRebalanceError] = useState<string | null>(null);
+  const [applyCycleMessage, setApplyCycleMessage] = useState<string | null>(
+    null
+  );
+
+  const heatmap90d = useMemo(
+    () =>
+      buildConsistencyHeatmap90d({
+        sessions: sessions90d.length > 0 ? sessions90d : sessions7d,
+        dailyTargetMinutes: activePlan?.daily_target_minutes ?? 180,
+      }),
+    [sessions90d, sessions7d, activePlan?.daily_target_minutes]
+  );
+
+  const netScoreTrend = useMemo(() => {
+    const penalty = Number(activePlan?.penalty_factor ?? 1);
+    return [...drills]
+      .slice(0, 12)
+      .reverse()
+      .map((d) => {
+        const m = evaluateDrillMetrics({
+          correct: d.correct_count,
+          wrong: d.wrong_count,
+          blank: d.blank_count,
+          penaltyFactor: penalty,
+        });
+        return {
+          id: d.id,
+          discipline: d.discipline,
+          dateLabel: new Date(d.created_at).toLocaleDateString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+          }),
+          pct: Math.max(0, Math.min(100, m.netAccuracyPct)),
+          rawPct: m.netAccuracyPct,
+          thermometer: m.thermometer,
+        };
+      });
+  }, [drills, activePlan?.penalty_factor]);
 
   const globalMetrics = useMemo(() => {
     const totals = drills.reduce(
@@ -198,7 +247,51 @@ export function DesempenhoClient({
   }, [aiLogs]);
 
   if (!activePlan) {
-    return (
+    function handleApplyRebalanceToCycle() {
+    if (!activePlan || !rebalanceData) return;
+    setApplyCycleMessage(null);
+
+    const boosted = rebalanceData.adjustments
+      .filter((a) => a.delta_minutes > 0)
+      .sort((a, b) => b.delta_minutes - a.delta_minutes)
+      .map((a) => a.discipline);
+
+    if (boosted.length === 0) {
+      setApplyCycleMessage("Nenhuma disciplina recebeu aumento de carga nesta recomendação.");
+      return;
+    }
+
+    const baseCycle =
+      activePlan.weekly_cycle && Object.keys(activePlan.weekly_cycle).length > 0
+        ? { ...activePlan.weekly_cycle }
+        : generateDefaultWeeklyCycle(topics);
+
+    // Aplica as disciplinas prioritárias nos dias úteis (Seg–Sex) no Bloco A
+    const workdays = ["1", "2", "3", "4", "5"];
+    workdays.forEach((dayKey, idx) => {
+      const current = baseCycle[dayKey];
+      if (!current || current.is_simulado_day) return;
+      baseCycle[dayKey] = {
+        ...current,
+        blockA_discipline: boosted[idx % boosted.length],
+        focus_note: `Rebalanceado pela IA (+prioridade em ${boosted[idx % boosted.length]})`,
+      };
+    });
+
+    startApplyingCycle(async () => {
+      const res = await saveWeeklyCycleAction(activePlan.id, baseCycle);
+      if (res.error) {
+        setApplyCycleMessage(`Erro: ${res.error}`);
+        return;
+      }
+      setApplyCycleMessage(
+        "Ciclo Seg–Sex atualizado com as prioridades da IA! Já ativo na tela Hoje."
+      );
+      router.refresh();
+    });
+  }
+
+  return (
       <div className="rounded-2xl border border-stone-200 bg-white shadow-xs p-8 text-center">
         <Activity className="mx-auto h-8 w-8 text-emerald-700" />
         <h1 className="mt-3 text-lg font-bold text-stone-900">
@@ -242,6 +335,50 @@ export function DesempenhoClient({
     } finally {
       setRebalanceLoading(false);
     }
+  }
+
+  function handleApplyRebalanceToCycle() {
+    if (!activePlan || !rebalanceData) return;
+    setApplyCycleMessage(null);
+
+    const boosted = rebalanceData.adjustments
+      .filter((a) => a.delta_minutes > 0)
+      .sort((a, b) => b.delta_minutes - a.delta_minutes)
+      .map((a) => a.discipline);
+
+    if (boosted.length === 0) {
+      setApplyCycleMessage("Nenhuma disciplina recebeu aumento de carga nesta recomendação.");
+      return;
+    }
+
+    const baseCycle =
+      activePlan.weekly_cycle && Object.keys(activePlan.weekly_cycle).length > 0
+        ? { ...activePlan.weekly_cycle }
+        : generateDefaultWeeklyCycle(topics);
+
+    // Aplica as disciplinas prioritárias nos dias úteis (Seg–Sex) no Bloco A
+    const workdays = ["1", "2", "3", "4", "5"];
+    workdays.forEach((dayKey, idx) => {
+      const current = baseCycle[dayKey];
+      if (!current || current.is_simulado_day) return;
+      baseCycle[dayKey] = {
+        ...current,
+        blockA_discipline: boosted[idx % boosted.length],
+        focus_note: `Rebalanceado pela IA (+prioridade em ${boosted[idx % boosted.length]})`,
+      };
+    });
+
+    startApplyingCycle(async () => {
+      const res = await saveWeeklyCycleAction(activePlan.id, baseCycle);
+      if (res.error) {
+        setApplyCycleMessage(`Erro: ${res.error}`);
+        return;
+      }
+      setApplyCycleMessage(
+        "Ciclo Seg–Sex atualizado com as prioridades da IA! Já ativo na tela Hoje."
+      );
+      router.refresh();
+    });
   }
 
   return (
@@ -346,12 +483,32 @@ export function DesempenhoClient({
 
       {rebalanceData && (
         <section className="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
-          <div className="flex items-center gap-2 text-indigo-800">
-            <ShieldCheck className="h-4 w-4" />
-            <h2 className="text-sm font-bold">
-              Recomendação de Rebalanceamento Semanal (Mentor IA · Tier 2)
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-indigo-800">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4" />
+              <h2 className="text-sm font-bold">
+                Recomendação de Rebalanceamento Semanal (Mentor IA · Tier 2)
+              </h2>
+            </div>
+            <button
+              type="button"
+              disabled={isApplyingCycle}
+              onClick={handleApplyRebalanceToCycle}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-50"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>
+                {isApplyingCycle
+                  ? "Aplicando..."
+                  : "Aplicar Prioridades ao Ciclo Seg–Dom"}
+              </span>
+            </button>
           </div>
+          {applyCycleMessage && (
+            <p className="rounded-lg bg-white/90 px-3 py-2 text-xs font-medium text-emerald-900 ring-1 ring-emerald-200">
+              {applyCycleMessage}
+            </p>
+          )}
           <p className="text-xs leading-relaxed text-stone-800">
             {rebalanceData.rationale}
           </p>
@@ -413,6 +570,104 @@ export function DesempenhoClient({
           </Link>
         </section>
       )}
+
+      {/* Heatmap de Constância (90 dias) + Curva de Evolução da Nota Líquida */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-emerald-700" />
+              <h2 className="text-sm font-semibold text-stone-900">
+                Heatmap de Constância (Últimos 90 Dias)
+              </h2>
+            </div>
+            <div className="flex items-center gap-3 font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-800">
+                <Flame className="h-3.5 w-3.5" />
+                Streak: {heatmap90d.currentStreak}d
+              </span>
+              <span className="text-stone-500">
+                Recorde: {heatmap90d.longestStreak}d · Ativos:{" "}
+                {heatmap90d.activeDaysCount}/90
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-15 gap-1 sm:grid-cols-18">
+            {heatmap90d.days.map((d) => {
+              const cls =
+                d.level === 3
+                  ? "bg-emerald-700"
+                  : d.level === 2
+                    ? "bg-emerald-400"
+                    : d.level === 1
+                      ? "bg-emerald-200"
+                      : "bg-[#EFECE4]";
+              return (
+                <div
+                  key={d.dateStr}
+                  title={`${d.dateStr}: ${d.minutes} min estudados`}
+                  className={`aspect-square rounded-[4px] ${cls}`}
+                />
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-end gap-1.5 text-[10px] text-stone-500">
+            <span>0m</span>
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-[#EFECE4]" />
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-200" />
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
+            <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-700" />
+            <span>Meta</span>
+          </div>
+        </section>
+
+        <section className="space-y-3 rounded-2xl border border-stone-200 bg-white p-5 shadow-xs lg:col-span-5">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-stone-900">
+              Evolução da Nota Líquida (Últimas Baterias)
+            </h2>
+            <span className="font-mono text-[11px] text-stone-500">
+              Meta ≥ 70%
+            </span>
+          </div>
+          {netScoreTrend.length === 0 ? (
+            <p className="rounded-xl bg-[#FAF9F6] p-4 text-xs text-stone-500">
+              Conclua micro-baterias ou simulados em /bateria para acompanhar sua
+              curva de evolução.
+            </p>
+          ) : (
+            <div className="flex h-36 items-end gap-1.5 rounded-xl bg-[#FAF9F6] p-3 ring-1 ring-stone-200">
+              {netScoreTrend.map((pt) => {
+                const barCls =
+                  pt.thermometer === "VERDE"
+                    ? "bg-emerald-600"
+                    : pt.thermometer === "AMARELO"
+                      ? "bg-amber-500"
+                      : "bg-rose-500";
+                return (
+                  <div
+                    key={pt.id}
+                    title={`${pt.dateLabel} · ${pt.discipline}: ${pt.rawPct}% líquido`}
+                    className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                  >
+                    <span className="font-mono text-[9px] font-semibold text-stone-600">
+                      {Math.round(pt.rawPct)}%
+                    </span>
+                    <div
+                      className={`w-full max-w-[26px] rounded-t-md transition-all ${barCls}`}
+                      style={{ height: `${Math.max(8, pt.pct)}%` }}
+                    />
+                    <span className="font-mono text-[9px] text-stone-400">
+                      {pt.dateLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Horas Semanais + Autópsia de Erros */}
       <div className="grid gap-6 lg:grid-cols-12">
